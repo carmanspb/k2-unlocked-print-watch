@@ -34,6 +34,8 @@ The published dataset is hosted on Hugging Face. Local dataset copies, research 
 | [K2 Plus Bed Debris Dataset](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris) | CC BY-SA 4.0 |
 | Torchvision model implementation used by the training tools | [BSD-3-Clause](https://github.com/pytorch/vision/blob/main/LICENSE) |
 | [K2 Plus bed-debris model artifacts](models/bed_debris/README.md) | [CC BY-NC-SA 4.0](models/bed_debris/LICENSE) for noncommercial use; commercial use requires a separate paid license from the project owner. |
+| [Failed-print MobileNetV4 weights](models/failed_print/mobilenetv4-640x360/README.md), derived from PrintGuard Light weights | [AGPL-3.0-only or a separate written commercial license from Oliver Bravery](models/failed_print/mobilenetv4-640x360/licenses/LICENSE.md); see the [third-party notices](models/failed_print/mobilenetv4-640x360/licenses/THIRD_PARTY_NOTICES.md). |
+| MobileNetV4 ImageNet starting checkpoint from timm | [Apache-2.0](models/failed_print/mobilenetv4-640x360/licenses/APACHE-2.0.txt); see the [third-party notices](models/failed_print/mobilenetv4-640x360/licenses/THIRD_PARTY_NOTICES.md). |
 
 The [model manifest](models/bed_debris/manifest.json) records file hashes and training provenance. CI assigns the release version. See [rights and dependencies](docs/licensing.md).
 
