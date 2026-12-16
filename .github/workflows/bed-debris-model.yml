@@ -8,6 +8,7 @@ on:
       - 'training/bed_debris/export_ncnn.py'
       - 'tests/test_ci_fixtures.py'
       - '.github/workflows/bed-debris-model.yml'
+      - '.github/actions/bed-debris-export/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -17,17 +18,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-python@v6
+      - uses: ./.github/actions/bed-debris-export
         with:
-          python-version: '3.12'
-      - name: Install pinned CPU export tools
-        run: |
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu' 'torchvision==0.29.2+cpu'
-          python -m pip install 'pnnx==20261020' 'ncnn==1.0.20261020' 'Pillow==13.0.0' 'numpy==2.5.4'
-      - name: Verify fixture archive and export the model
-        run: |
-          python -m unittest discover -s tests -p test_ci_fixtures.py
-          python -m training.bed_debris.export_ncnn --output dist/bed-debris
+          output: dist/bed-debris
       - uses: actions/upload-artifact@v7
         with:
           name: bed-debris-model

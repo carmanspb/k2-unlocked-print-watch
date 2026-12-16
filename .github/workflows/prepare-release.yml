@@ -1,0 +1,44 @@
+name: 01 Prepare release assets
+run-name: Prepare Print Watch bed-debris ${{ github.ref_name == 'main' && 'stable' || inputs.channel }} ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Alpha or beta on develop; main always prepares stable
+        type: choice
+        options: [alpha, beta, stable]
+        default: alpha
+      force-rebuild:
+        description: Rebuild instead of reusing verified payloads
+        type: boolean
+        default: false
+      initial-version:
+        description: Owner-selected initial version (one-time migration override)
+        type: string
+        default: ''
+      request_id:
+        description: Optional orchestration trace identifier
+        type: string
+        default: ''
+
+concurrency:
+  group: component-candidate-${{ github.repository }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  prepare:
+    name: Prepare verified component candidate
+    uses: carmanspb/k2-unlocked-package-feed/.github/workflows/prepare-component-candidate.yml@main
+    with:
+      channel: ${{ github.ref_name == 'main' && 'stable' || inputs.channel }}
+      force-rebuild: ${{ inputs.force-rebuild }}
+      initial-version: ${{ inputs.initial-version || vars.K2_INITIAL_VERSION }}
+      request_id: ${{ inputs.request_id }}
+      package: k2-print-watch-model-bed-debris
+      architecture: noarch
