@@ -1,0 +1,9 @@
+{
+  "architecture": "timm MobileNetV4-Conv-Small",
+  "weights": "PrintGuard Light, Copyright (C) 2026 Oliver Bravery",
+  "input_name": "input",
+  "input_shape": [1, 3, 360, 640],
+  "preprocessing": "RGB; bilinear resize entire frame to 640x360; float32 / 255; normalize ImageNet mean [0.485, 0.456, 0.406] and std [0.229, 0.224, 0.225]; NCHW",
+  "output_name": "prob",
+  "output": "one failure probability; no additional sigmoid"
+}

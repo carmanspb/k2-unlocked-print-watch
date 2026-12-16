@@ -1,0 +1,17 @@
+{
+  "artifact": "model.onnx",
+  "sha256": "03dcdc06447e45864827882b111de6bce5341fd8bc469ee556055b69c8a0ef0a",
+  "bytes": 9954360,
+  "architecture": "timm/mobilenetv4_conv_small.e3600_r256_in1k",
+  "weights_source": "oliverbravery/PrintGuard models/light/model.onnx",
+  "weights_source_commit": "f7dd456c82339549a518c0ea171fedeec3602a87",
+  "weights_source_sha256": "068811f1e929406669c514fe4793c54f816ba6eaafb3f082185d463bab893a42",
+  "adaptation": "640x360 input and 12x20 spatial-pooling normalization; trained parameter tensors unchanged",
+  "ci_fixtures": {
+    "path": "ci-fixtures.zip",
+    "sha256": "6f34d433eab5632c1818b06f6389c81b3e12ad18e11028e77f1a266f805bcb56",
+    "bytes": 121239,
+    "printer": "K2 Plus"
+  },
+  "weights_license": "AGPL-3.0-only OR separate written commercial license from Oliver Bravery"
+}

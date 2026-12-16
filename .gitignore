@@ -36,3 +36,4 @@ models/**/*.param
 !models/bed_debris/k2-plus-bed-debris.pt
 !models/bed_debris/k2-plus-bed-debris.ncnn.bin
 !models/bed_debris/k2-plus-bed-debris.ncnn.param
+!models/failed_print/mobilenetv4-640x360/model.onnx

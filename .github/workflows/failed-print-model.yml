@@ -1,0 +1,36 @@
+name: Verify failed-print model
+on:
+  pull_request:
+    paths:
+      - 'models/failed_print/**'
+      - '.github/workflows/failed-print-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install pinned validation tools
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu'
+          python -m pip install 'onnx==1.23.2' 'onnxruntime==1.24.4' 'Pillow==13.0.0' 'numpy==2.5.4' 'pnnx==20261020' 'ncnn==1.0.20261020'
+      - name: Export NCNN and verify K2 Plus fixture parity
+        run: python models/failed_print/tools/verify_runtime.py --output dist/failed-print
+      - uses: actions/upload-artifact@v7
+        with:
+          name: failed-print-model
+          path: |
+            dist/failed-print/failed-print.param
+            dist/failed-print/failed-print.bin
+            dist/failed-print/model-manifest.json
+            dist/failed-print/licenses/AGPL-3.0.txt
+            dist/failed-print/licenses/APACHE-2.0.txt
+            dist/failed-print/licenses/LICENSE.md
+            dist/failed-print/licenses/THIRD_PARTY_NOTICES.md
+          if-no-files-found: error
