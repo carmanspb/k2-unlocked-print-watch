@@ -87,6 +87,14 @@ class FailedPrintPipelineTests(unittest.TestCase):
         self.assertEqual(result["auroc"], 1.0)
         self.assertEqual(result["average_precision"], 1.0)
 
+    def test_ranking_metrics_tied_scores_ignore_input_order(self):
+        rows = [{"labels": {"spaghetti": label}, "probabilities": {"spaghetti": 0.5}}
+                for label in (1, 1, 0, 0)]
+        for ordered in (rows, list(reversed(rows))):
+            result = pipeline.ranking_metrics(ordered, "spaghetti")
+            self.assertEqual(result["auroc"], 0.5)
+            self.assertEqual(result["average_precision"], 0.5)
+
     def test_unknown_labels_required_and_not_assumed_negative(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

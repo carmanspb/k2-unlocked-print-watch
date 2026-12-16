@@ -10,6 +10,7 @@ All paths in the JSONL are outside Git; output must also be outside Git.
 from __future__ import annotations
 import argparse
 import hashlib
+import itertools
 import json
 import math
 from pathlib import Path
@@ -343,11 +344,14 @@ def ranking_metrics(known, class_name):
         return {"auroc": None, "average_precision": None}
     auroc = sum((a > b) + 0.5 * (a == b) for a in positives for b in negatives) / (len(positives) * len(negatives))
     sorted_rows = sorted(known, key=lambda r: r["probabilities"][class_name], reverse=True)
-    hits = 0; precision_sum = 0.0
-    for rank, row in enumerate(sorted_rows, 1):
-        if row["labels"][class_name] == 1:
-            hits += 1
-            precision_sum += hits / rank
+    hits = rank = 0
+    precision_sum = 0.0
+    for _, group in itertools.groupby(sorted_rows, key=lambda r: r["probabilities"][class_name]):
+        tied_rows = list(group)
+        tied_hits = sum(row["labels"][class_name] == 1 for row in tied_rows)
+        hits += tied_hits
+        rank += len(tied_rows)
+        precision_sum += tied_hits * hits / rank
     return {"auroc": auroc, "average_precision": precision_sum / len(positives)}
 
 
