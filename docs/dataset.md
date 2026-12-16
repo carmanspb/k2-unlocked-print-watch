@@ -1,0 +1,19 @@
+# Bed-obstruction dataset
+
+## Why these images exist
+
+The camera sees different plate materials, colors, scratches, reflections, and perspective as the bed rises. Clear sweeps teach the model normal appearances. Obstructed sweeps cover thin filament, small and tall prints, dark and pale objects, different locations, and hand intrusion. Each image is a separate labeled frame; a sweep remains one group for dataset splitting and timing analysis. The model predicts only obstruction versus clear.
+
+Collection used K2 Plus with the light on and the bed rising. The toolhead was parked away from the viewed plate. Z coordinates were recorded to audit capture, not supplied to the model. Light-off and nearly black frames are excluded because their content cannot be reviewed reliably. See [capture protocol](dataset-capture.md).
+
+## Dataset contents
+
+The published [K2 Plus Bed Debris Dataset](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris) at revision [`83516ebb02819789eb0ac94461a204d315d4b59c`](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris/tree/83516ebb02819789eb0ac94461a204d315d4b59c) has **6,104 images**: 5,665 train, 84 validation, and 355 test; 3,961 obstruction and 2,143 clear labels. The test split contains ten obstructed rising sweeps and two clear controls. It includes original reviewed frames plus saved `bright_cool`, `dim_warm`, `low_sat_dim`, and `sensor_noise` versions. The variations were saved with their labels and image hashes so users can inspect the exact data they receive. They change color, brightness, saturation, or noise; they do not warp geometry. The images are organized under `images/<recipe>/<capture-group>/<plate-id-and-name>/<run>/frame-0001.jpg` and onward. Each run folder has `breakdown.json` and `breakdown.md`, listing every included frame and marking the first frame with a reviewed positive label. That mark is the first appearance **among included labeled frames**; earlier excluded camera frames are not represented. For runs with several objects, it marks the first visible obstruction, not each object's appearance. `labels.jsonl` records the binary label, physical plate ID and name, run, split, lighting, recipe, and source image. `provenance.jsonl` records per-image SHA-256 and variant provenance. `manifest.json` protects the metadata, plate registry, breakdowns, and split counts.
+
+The image folders use the reviewed physical plate ID and name in [the plate registry in the dataset](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris/blob/main/plate-registry.json). `physical_plate_id` and `physical_plate_name` in each label match that folder. Some original capture folders had provisional numbers that disagreed with the reviewed plate; those provisional numbers are preserved only in the private source archive. Plate-02 is the older, worn BIQU CryoGrip Pro; plate-03 is the newer BIQU CryoGrip Pro. They share a surface type but remain distinct plate IDs. Do not infer an object's class from its label: `1` means an obstruction is visible.
+
+The release JPEGs have no embedded APP or comment metadata segments. Their decoded pixels were checked against the preserved copies during the metadata scrub. Labels and provenance are separate text files required to interpret and verify the data.
+
+## Limits and splits
+
+The supplied train, validation, and test labels are one example split. Consumers may create new splits, but variants derived from one source frame and frames from one capture run should remain together. The validation frames are not an independent acceptance set. The held-out test runs support repeatable regression checks of misses, false alarms, and alarm timing; use fresh runs for a final independent acceptance claim. K2 Pro has no demonstrated accuracy from these K2 Plus images.
