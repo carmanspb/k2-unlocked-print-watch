@@ -1,3 +1,5 @@
 # Failed-print model
 
-No failed-print model is released here. Its future dataset, training, and evaluation will remain separate from the K2 Plus rising-bed obstruction model. See [failed-print training](../../training/failed_print/README.md).
+The [MobileNetV4 failed-print model](mobilenetv4-640x360/README.md) uses
+PrintGuard-trained weights with a 640×360 full-frame input.
+Failed-print training stays separate from bed-debris training.
