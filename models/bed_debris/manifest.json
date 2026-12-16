@@ -28,6 +28,12 @@
   "license": "CC-BY-SA-4.0",
   "training_labels_sha256": "c3238ed78ba5959789f5450984728e952cb3cd988907d1a7a09d2ad65fa29f94",
   "dataset": "https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris",
+  "ci_fixtures": {
+    "path": "ci-fixtures.zip",
+    "sha256": "bf8caacf660dcddf88f121f8f1878c839f2590f19fc31bf9b95e86fb725a78d2",
+    "bytes": 1521184,
+    "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c"
+  },
   "artifacts": {
     "checkpoint": {
       "path": "k2-plus-bed-debris.pt",
