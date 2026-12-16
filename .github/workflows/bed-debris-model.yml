@@ -1,0 +1,28 @@
+name: Verify bed-debris model
+on:
+  pull_request:
+    paths:
+      - 'models/bed_debris/**'
+      - 'training/bed_debris/model.py'
+      - 'training/bed_debris/dataset.py'
+      - 'training/bed_debris/export_ncnn.py'
+      - 'tests/test_ci_fixtures.py'
+      - '.github/workflows/bed-debris-model.yml'
+      - '.github/actions/bed-debris-export/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: ./.github/actions/bed-debris-export
+        with:
+          output: dist/bed-debris
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bed-debris-model
+          path: dist/bed-debris/
+          if-no-files-found: error

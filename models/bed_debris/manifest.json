@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "model_id": "k2-plus-bed-debris",
+  "task": "binary_bed_obstruction",
+  "architecture": "torchvision_mobilenet_v3_small",
+  "initialization": "random",
+  "input": {
+    "color": "RGB",
+    "width": 640,
+    "height": 360,
+    "normalization_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "normalization_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "output": {
+    "type": "obstruction_logit",
+    "score": "sigmoid",
+    "recommended_threshold": 0.75,
+    "confirmation_frames": 2
+  },
+  "license": "CC-BY-NC-SA-4.0",
+  "training_labels_sha256": "c3238ed78ba5959789f5450984728e952cb3cd988907d1a7a09d2ad65fa29f94",
+  "dataset": "https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris",
+  "ci_fixtures": {
+    "path": "ci-fixtures.zip",
+    "sha256": "bf8caacf660dcddf88f121f8f1878c839f2590f19fc31bf9b95e86fb725a78d2",
+    "bytes": 1521184,
+    "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c"
+  },
+  "artifacts": {
+    "checkpoint": {
+      "path": "k2-plus-bed-debris.pt",
+      "sha256": "3e7e361d365cb3771d8b6f404a568a950a5562eb6e7cbbf0e1b63899e803ce0d",
+      "bytes": 6199593
+    },
+    "ncnn_weights": {
+      "path": "k2-plus-bed-debris.ncnn.bin",
+      "sha256": "c6f70133e8a5fd869a0f073d693aa35774051d2a57dc47feb1c7136304688240",
+      "bytes": 6051516
+    },
+    "ncnn_graph": {
+      "path": "k2-plus-bed-debris.ncnn.param",
+      "sha256": "136284202f84a4519ff044865cd758963a02bae86a63a77632d0dd6d9919d0c2",
+      "bytes": 10487
+    }
+  },
+  "pooling": "maximum",
+  "runtime_io": {
+    "input_blob": "in0",
+    "output_blob": "out0"
+  }
+}

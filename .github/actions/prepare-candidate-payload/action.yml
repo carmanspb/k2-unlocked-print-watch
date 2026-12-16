@@ -1,0 +1,21 @@
+name: Prepare bed-debris model payload
+description: Export, verify, and archive the independently versioned model package
+inputs:
+  version:
+    description: Selected release tag
+    required: true
+  package-version:
+    description: Numeric package version
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/bed-debris-export
+      with:
+        output: dist/bed-debris
+    - name: Archive verified model files
+      shell: bash
+      run: |
+        mkdir -p release-assets
+        tar -C dist/bed-debris -czf release-assets/k2-print-watch-model-bed-debris.tar.gz \
+          bed-debris.param bed-debris.bin model-manifest.json LICENSE
