@@ -18,3 +18,9 @@ and Oliver Bravery attribution, or a separate written commercial license from
 Oliver. [Third-party notices](licenses/THIRD_PARTY_NOTICES.md) credit the timm starting
 checkpoint and describe our ONNX adaptation. These weights are **not** under
 K2 Unlocked's CC BY-NC-SA or commercial model license.
+
+The **Verify failed-print model** workflow checks the source and fixture hashes,
+converts the ONNX model to NCNN with pinned pnnx, and compares all fixture scores
+against ONNX Runtime. The uploaded artifact contains `failed-print.param`,
+`failed-print.bin`, the verification manifest, and the license and attribution
+files. Its NCNN blobs are `in0` and `out0`. The output is a failure probability.
