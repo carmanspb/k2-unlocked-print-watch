@@ -22,5 +22,5 @@ Their terms are in [LICENSE.md](LICENSE.md) and [AGPL-3.0.txt](AGPL-3.0.txt).
 K2 Unlocked adaptation changed the ONNX input from `1×3×256×256` to `1×3×360×640` and changed
 the spatial LogSumExp normalization from 64 to 240 feature locations. The
 trained parameter tensors, convolutional layers, and classifier weights are
-unchanged. [adapt_printguard_weights.py](../../../../training/failed_print/adapt_printguard_weights.py) reproduces
+unchanged. [adapt_printguard_weights.py](../../tools/adapt_printguard_weights.py) reproduces
 the adaptation from the pinned source file.

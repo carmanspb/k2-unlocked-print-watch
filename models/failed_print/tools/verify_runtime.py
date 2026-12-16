@@ -17,7 +17,7 @@ import onnxruntime as ort
 from PIL import Image
 
 
-SOURCE = Path(__file__).resolve().parents[2] / "models/failed_print/mobilenetv4-640x360"
+SOURCE = Path(__file__).resolve().parents[1] / "mobilenetv4-640x360"
 EXPECTED_SCORES = {
     "red-failure.jpg": 0.8018513,
     "black-failure.jpg": 0.1042998,

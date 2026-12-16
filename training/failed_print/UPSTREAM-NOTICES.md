@@ -1,5 +1,0 @@
-# Upstream notices for failed-print research
-
-The initial feature extractor is `timm/mobilenetv4_conv_small.e3600_r256_in1k`, Hugging Face revision `6a0bb3a4455f6cf6bd059ce91c78aaee22189931`, published by PyTorch Image Models under Apache License 2.0. The ImageNet classifier is replaced with four independent logits. Preserve this notice and the upstream [model card](https://huggingface.co/timm/mobilenetv4_conv_small.e3600_r256_in1k) and the bundled [Apache 2.0 license text](APACHE-2.0.txt) with any derived weights.
-
-Dataset credit and license information is in `sources.json`. The separate [PrintGuard-derived review artifact](../../models/failed_print/mobilenetv4-640x360/README.md) includes its own weight license and notices. Research checkpoints from the datasets described here remain outside Git. A future trained release artifact must include the exact training manifest hash, upstream checkpoint revision and notices, dataset revisions and attributions, training command/configuration, evaluation report, and explicit weight licensing decision.
