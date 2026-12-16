@@ -10,6 +10,10 @@ Check each file against [manifest.json](manifest.json) before packaging it. The 
 
 The checkpoint is a Torchvision MobileNetV3 Small binary classifier with maximum pooling. Convert each chamber frame to RGB, resize it to **640 × 360**, scale channels to `[0, 1]`, and normalize them with the means and standard deviations in the manifest. The network returns one logit. Apply sigmoid to obtain an obstruction score. The model receives no printer height, plate ID, or object category.
 
+## CI parity fixtures
+
+[`ci-fixtures.zip`](ci-fixtures.zip) contains 25 ordered 640 × 360 JPEGs across five physical plates, a frame manifest, PyTorch and NCNN reference results, and expected two-frame alarm events. The archive is self-contained for CI; its README specifies the input transform, tolerances, and how to reset alarm state between sequences. The archive hash and source dataset revision are recorded in [the model manifest](manifest.json). Its images are adapted from the published dataset under CC BY-SA 4.0, with attribution in the archive's `LICENSE`.
+
 The tested alarm rule is two consecutive frame scores at or above **0.75** while the bed rises with the chamber light on. The printer service owns camera capture, motion, and pause behavior. The model does not establish that a stop will occur before a collision. K2 Pro performance has not been tested.
 
 ## Training and limits
