@@ -9,6 +9,7 @@ on:
       - 'tests/test_ci_fixtures.py'
       - '.github/workflows/bed-debris-model.yml'
       - '.github/actions/bed-debris-export/**'
+      - '.github/actions/prepare-candidate-payload/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,9 +19,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: ./.github/actions/bed-debris-export
+      - uses: ./.github/actions/prepare-candidate-payload
         with:
-          output: dist/bed-debris
+          version: bed-debris-v0.0.0
+          package-version: '0.0.0'
+      - name: Verify the standalone bed-debris archive
+        run: |
+          mkdir unpacked
+          tar -xzf release-assets/k2-print-watch-model-bed-debris.tar.gz -C unpacked
+          diff -r dist/bed-debris unpacked
+          test "$(find release-assets -name '*.tar.gz' | wc -l)" -eq 1
       - uses: actions/upload-artifact@v7
         with:
           name: bed-debris-model

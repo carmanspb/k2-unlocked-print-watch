@@ -1,0 +1,22 @@
+name: Export and verify failed-print model
+description: Compare NCNN failure probabilities with ONNX Runtime on the K2 Plus fixtures
+inputs:
+  output:
+    description: New directory for the verified runtime assets
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+    - name: Install pinned validation tools
+      shell: bash
+      run: |
+        python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu'
+        python -m pip install 'onnx==1.23.2' 'onnxruntime==1.24.4' 'Pillow==13.0.0' 'numpy==2.5.4' 'pnnx==20261020' 'ncnn==1.0.20261020'
+    - name: Export NCNN and verify K2 Plus fixture parity
+      shell: bash
+      env:
+        OUTPUT: ${{ inputs.output }}
+      run: python models/failed_print/tools/verify_runtime.py --output "$OUTPUT"
