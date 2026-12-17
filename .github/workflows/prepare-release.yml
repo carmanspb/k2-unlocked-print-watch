@@ -1,9 +1,14 @@
 name: 01 Prepare release assets
-run-name: Prepare Print Watch bed-debris ${{ github.ref_name == 'main' && 'stable' || inputs.channel }} ${{ inputs.request_id }}
+run-name: Prepare Print Watch ${{ inputs.model }} ${{ github.ref_name == 'main' && 'stable' || inputs.channel }} ${{ inputs.request_id }}
 
 on:
   workflow_dispatch:
     inputs:
+      model:
+        description: Model to prepare independently
+        type: choice
+        options: [bed-debris, failed-print]
+        default: bed-debris
       channel:
         description: Alpha or beta on develop; main always prepares stable
         type: choice
@@ -23,7 +28,7 @@ on:
         default: ''
 
 concurrency:
-  group: component-candidate-${{ github.repository }}
+  group: component-candidate-${{ github.repository }}-${{ inputs.model }}
   cancel-in-progress: false
 
 permissions:
@@ -40,5 +45,5 @@ jobs:
       force-rebuild: ${{ inputs.force-rebuild }}
       initial-version: ${{ inputs.initial-version || vars.K2_INITIAL_VERSION }}
       request_id: ${{ inputs.request_id }}
-      package: k2-print-watch-model-bed-debris
+      package: k2-print-watch-model-${{ inputs.model }}
       architecture: noarch

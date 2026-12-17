@@ -24,3 +24,9 @@ converts the ONNX model to NCNN with pinned pnnx, and compares all fixture score
 against ONNX Runtime. The uploaded artifact contains `failed-print.param`,
 `failed-print.bin`, the verification manifest, and the license and attribution
 files. Its NCNN blobs are `in0` and `out0`. The output is a failure probability.
+
+The expected score of 0.104 for `black-failure.jpg` records a known false
+negative at the default 0.75 threshold. The regression check allows an
+absolute difference of 0.02 from the recorded ONNX score. The parity check
+allows 0.01 between NCNN and ONNX. A passing run can reproduce a missed
+failure. See the [fixture results](../../../docs/failed-print-release-notes.md#known-limitation).
