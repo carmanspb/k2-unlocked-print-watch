@@ -1,5 +1,5 @@
-name: Prepare bed-debris model payload
-description: Export, verify, and archive the independently versioned model package
+name: Prepare one Print Watch model
+description: Export the model selected by its release tag and archive its verified assets
 inputs:
   version:
     description: Selected release tag
@@ -10,12 +10,35 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Select model from release tag
+      id: model
+      shell: bash
+      env:
+        TAG: ${{ inputs.version }}
+      run: |
+        case "$TAG" in
+          bed-debris-v*) echo 'name=bed-debris' >> "$GITHUB_OUTPUT" ;;
+          failed-print-v*) echo 'name=failed-print' >> "$GITHUB_OUTPUT" ;;
+          *) echo "Unsupported Print Watch tag" >&2; exit 1 ;;
+        esac
     - uses: ./.github/actions/bed-debris-export
+      if: steps.model.outputs.name == 'bed-debris'
       with:
         output: dist/bed-debris
-    - name: Archive verified model files
+    - uses: ./.github/actions/failed-print-export
+      if: steps.model.outputs.name == 'failed-print'
+      with:
+        output: dist/failed-print
+    - name: Archive the selected model and notices
       shell: bash
+      env:
+        MODEL: ${{ steps.model.outputs.name }}
       run: |
         mkdir -p release-assets
-        tar -C dist/bed-debris -czf release-assets/k2-print-watch-model-bed-debris.tar.gz \
-          bed-debris.param bed-debris.bin model-manifest.json LICENSE
+        if [[ "$MODEL" == bed-debris ]]; then
+          notices=(LICENSE)
+        else
+          notices=(licenses/AGPL-3.0.txt licenses/APACHE-2.0.txt licenses/LICENSE.md licenses/THIRD_PARTY_NOTICES.md)
+        fi
+        tar -C "dist/$MODEL" -czf "release-assets/k2-print-watch-model-$MODEL.tar.gz" \
+          "$MODEL.param" "$MODEL.bin" model-manifest.json "${notices[@]}"

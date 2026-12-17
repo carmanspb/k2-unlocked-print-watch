@@ -2,7 +2,7 @@
 
 <h1 align="center">K2 Unlocked • Print Watch</h1>
 
-K2 Unlocked Print Watch contains the tools, models, and model research for recognizing bed obstructions or failed prints in K2 chamber camera frames. The K2 Plus bed-debris model scores each frame as the bed rises. Failed-print detection has a separate training path; it does not yet have a released model.
+K2 Unlocked Print Watch contains the tools, models, and model research for recognizing bed obstructions or failed prints in K2 chamber camera frames. The K2 Plus bed-debris model scores each frame as the bed rises. Failed-print detection uses a separate [MobileNetV4 model](models/failed_print/README.md).
 
 The [K2 Plus Bed Debris Dataset](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris) contains the published images, labels, plate registry, and provenance under CC BY-SA 4.0. This repository contains the code to capture, review, train, evaluate, and export models. The printer service is a separate project.
 
@@ -36,6 +36,20 @@ The published dataset is hosted on Hugging Face. Local dataset copies, research 
 | [K2 Plus bed-debris model artifacts](models/bed_debris/README.md) | [CC BY-NC-SA 4.0](models/bed_debris/LICENSE) for noncommercial use; commercial use requires a separate paid license from the project owner. |
 | [Failed-print MobileNetV4 weights](models/failed_print/mobilenetv4-640x360/README.md), derived from PrintGuard Light weights | [AGPL-3.0-only or a separate written commercial license from Oliver Bravery](models/failed_print/mobilenetv4-640x360/licenses/LICENSE.md); see the [third-party notices](models/failed_print/mobilenetv4-640x360/licenses/THIRD_PARTY_NOTICES.md). |
 | MobileNetV4 ImageNet starting checkpoint from timm | [Apache-2.0](models/failed_print/mobilenetv4-640x360/licenses/APACHE-2.0.txt); see the [third-party notices](models/failed_print/mobilenetv4-640x360/licenses/THIRD_PARTY_NOTICES.md). |
+
+Choose one model in **Prepare release assets**. Each model has its own
+version history, release notes, NCNN archive, APK, manifest, and license files.
+
+| Model | Release tag prefix | APK |
+| --- | --- | --- |
+| Bed debris | `bed-debris-v` | `k2-print-watch-model-bed-debris` |
+| [Failed print](docs/failed-print-release-notes.md) | `failed-print-v` | `k2-print-watch-model-failed-print` |
+
+Both packages install under `/usr/share/k2-unlocked/print-watch/`. The
+failed-print package carries the PrintGuard and timm notices. Pair it with a
+Print Watch service that reads the failure probability from the model
+manifest. Older versions apply a second sigmoid and cannot reach the default
+alert threshold. K2 Plus fixture checks verify export parity only.
 
 The [model manifest](models/bed_debris/manifest.json) records file hashes and training provenance. CI assigns the release version. See [rights and dependencies](docs/licensing.md).
 
