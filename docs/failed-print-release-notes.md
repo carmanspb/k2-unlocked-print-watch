@@ -12,13 +12,22 @@ Install the failed-print model with the matching Print Watch service.
 Failed-print monitoring is off by default. Enable it in the touchscreen
 detection settings. Bed-debris detection has its own model and setting.
 
-### Verification and limits
+### Known limitation
 
-The NCNN export matched the ONNX reference on three K2 Plus images.
-One failure image scored 0.802 and the other scored 0.104. The second
-score falls below the default 0.75 threshold. The normal image scored
-0.027. These samples check conversion accuracy only. They do not establish
-how reliably the model detects failed prints or whether it works on K2 Pro.
+The model missed a K2 Plus failure where small, dark fragments lay on a
+mostly clear bed. The frame scored 0.104, below the default threshold of
+0.75. A visible red filament tangle scored 0.802. These are individual
+frame scores. The service requires a second high score to confirm an alert.
+
+| K2 Plus frame | Failure probability | At the default threshold |
+| --- | ---: | --- |
+| Red filament tangle | 0.802 | Above |
+| Later failure with dark fragments | 0.104 | Below, missed failure |
+| Normal Benchy | 0.027 | Below, expected |
+
+The original ONNX model and the NCNN export reproduced all three scores.
+CI checks that the scores stay consistent, including the known miss. These
+three frames cannot establish detection reliability or K2 Pro support.
 
 ### Model credits
 
