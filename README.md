@@ -43,7 +43,7 @@ version history, release notes, NCNN archive, APK, manifest, and license files.
 | Model | Release tag prefix | APK |
 | --- | --- | --- |
 | Bed debris | `bed-debris-v` | `k2-print-watch-model-bed-debris` |
-| [Failed print](docs/failed-print-release-notes.md) | `failed-print-v` | `k2-print-watch-model-failed-print` |
+| [Failed print](models/failed_print/mobilenetv4-640x360/README.md) | `failed-print-v` | `k2-print-watch-model-failed-print` |
 
 Both packages install under `/usr/share/k2-unlocked/print-watch/`. The
 failed-print package carries the PrintGuard and timm notices. Pair it with a

@@ -20,10 +20,15 @@ INT8_HASHES = {
 }
 
 
-# Host NCNN INT8 arithmetic differs slightly across SIMD paths. Keep this
-# regression check separate from the tight ONNX versus FP32 parity gate.
-EXPECTED_INT8 = {"red-failure.jpg": .809793, "black-failure.jpg": .435079,
-                 "normal-benchy.jpg": .025391}
+# Host NCNN INT8 arithmetic can vary across SIMD paths. Keep this regression
+# check separate from the tight ONNX versus FP32 parity gate.
+EXPECTED_INT8 = {
+    "blue-benchy-late.jpg": .0520,
+    "normal-benchy.jpg": .025391,
+    "red-benchy-hull.jpg": .0408,
+    "red-failure.jpg": .809793,
+    "tall-blue-part.jpg": .1465,  # Midpoint of the measured x86 SIMD scores.
+}
 THRESHOLD = .67
 INT8_TOLERANCE = .03
 

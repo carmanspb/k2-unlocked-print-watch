@@ -65,6 +65,7 @@ def verify_payloads(candidate, control):
         test.assertEqual(gates["qat_onnx_sha256"],
                          "3da201f4c6902f21bf4f232d808298f84c4e9bacb55e4868c5fd641f1ef58a13")
         test.assertEqual(gates["decision_flips"], 0)
+        test.assertEqual(set(gates["fixture_scores"]), set(EXPECTED_SCORES))
         test.assertEqual(gates["table_sha256"],
                          "9da95545a67fbae2223f225ff21a6c712e3da2d600d506170e1e82919b97d8f6")
         test.assertEqual(gates["config_sha256"],

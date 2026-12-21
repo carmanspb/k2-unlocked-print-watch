@@ -9,8 +9,8 @@
   "adaptation": "640x360 input and 12x20 spatial-pooling normalization; trained parameter tensors unchanged",
   "ci_fixtures": {
     "path": "ci-fixtures.zip",
-    "sha256": "6f34d433eab5632c1818b06f6389c81b3e12ad18e11028e77f1a266f805bcb56",
-    "bytes": 121239,
+    "sha256": "3e93b26e04f0b2cf27f6e2518789093b7d6b563e511e3d29ada7264c2585f3a2",
+    "bytes": 218373,
     "printer": "K2 Plus"
   },
   "weights_license": "AGPL-3.0-only OR separate written commercial license from Oliver Bravery"

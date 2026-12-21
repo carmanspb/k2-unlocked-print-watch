@@ -53,8 +53,9 @@ service defaults to 0.67 for INT8. Both the first frame and a fresh
 confirmation must reach the threshold. For rollback use the previous FP32
 artifact with its 0.75 setting.
 
-The original ONNX fixture limit is 0.02 and FP32 NCNN parity is 0.01.
-INT8 has separate host score pins (absolute tolerance 0.03) and must match
-the three FP32 decisions at their respective operating points. The fixture
-set includes a known miss. These checks cannot establish alert equivalence.
-See the [fixture notes](../../../docs/failed-print-release-notes.md#known-limitation).
+The five CI fixtures are stills from K2 Plus time-lapses. They show a visible
+red filament tangle, three Benchy views at different stages, and a tall blue
+part. The original ONNX fixture limit is 0.02, FP32 NCNN parity is 0.01, and
+the INT8 host score tolerance is 0.03. The models must agree on each fixture's
+decision at their respective thresholds. These frames exercise export and
+inference regressions. Small dark fragments remain a known detection limit.

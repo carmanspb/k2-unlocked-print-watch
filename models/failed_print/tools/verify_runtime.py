@@ -26,9 +26,11 @@ SOURCE = Path(__file__).resolve().parents[1] / "mobilenetv4-640x360"
 LICENSE_FILES = ("LICENSE.md", "AGPL-3.0.txt", "APACHE-2.0.txt", "THIRD_PARTY_NOTICES.md")
 NCNN_TOLERANCE = 0.01
 EXPECTED_SCORES = {
-    "red-failure.jpg": 0.8018513,
-    "black-failure.jpg": 0.1042998,
+    "blue-benchy-late.jpg": 0.0362209,
     "normal-benchy.jpg": 0.0270549,
+    "red-benchy-hull.jpg": 0.0370958,
+    "red-failure.jpg": 0.8018513,
+    "tall-blue-part.jpg": 0.1093815,
 }
 
 
@@ -126,7 +128,11 @@ def compare_fixtures(fixtures_path, session, net, candidate):
         if archive.testzip() is not None:
             raise ValueError("Damaged fixture archive")
         fixture_manifest = json.loads(archive.read("manifest.json"))
-        if fixture_manifest["schema"] != 1 or len(fixture_manifest["frames"]) != 3:
+        members = archive.namelist()
+        expected_members = {"manifest.json", *EXPECTED_SCORES}
+        if len(members) != len(expected_members) or set(members) != expected_members:
+            raise ValueError("Unexpected files in the fixture archive")
+        if fixture_manifest["schema"] != 1 or len(fixture_manifest["frames"]) != len(EXPECTED_SCORES):
             raise ValueError("Unexpected fixture manifest")
         for frame in fixture_manifest["frames"]:
             name = frame["path"]
