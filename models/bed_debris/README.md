@@ -4,7 +4,7 @@ This folder contains the selected K2 Plus bed obstruction model. The [checkpoint
 
 ## Verify the files
 
-Check each file against [manifest.json](manifest.json) before packaging it. The manifest records SHA-256 hashes, file sizes, input preprocessing, output semantics, and the hash of the labels used for this checkpoint. The NCNN export hashes matched the files installed on the K2 Plus during the recorded printer check.
+Check each file against [manifest.json](manifest.json) before packaging it. The manifest records SHA-256 hashes, file sizes, input preprocessing, output semantics, and the hash of the labels used for this checkpoint. The manifest identifies the verified NCNN export.
 
 ## Use the model
 
@@ -12,7 +12,7 @@ The checkpoint is a Torchvision MobileNetV3 Small binary classifier with maximum
 
 ## CI parity fixtures
 
-[`ci-fixtures.zip`](ci-fixtures.zip) contains 25 ordered 640 × 360 JPEGs across five physical plates, a frame manifest, PyTorch and NCNN reference results, and expected two-frame alarm events. The archive is self-contained for CI; its README specifies the input transform, tolerances, and how to reset alarm state between sequences. The archive hash and source dataset revision are recorded in [the model manifest](manifest.json). Its images are adapted from the published dataset under CC BY-SA 4.0, with attribution in the archive's `LICENSE`.
+[`ci-fixtures.zip`](ci-fixtures.zip) contains 26 ordered 640 × 360 JPEGs across five physical plates, a frame manifest, PyTorch and NCNN reference results, and expected two-frame alarm events. The archive is self-contained for CI; its README specifies the input transform, tolerances, and how to reset alarm state between sequences. The archive hash and source dataset revision are recorded in [the model manifest](manifest.json). The archive includes one clear CryoGrip training frame for score regression. Image sources and CC BY-SA 4.0 attribution are recorded in the archive.
 
 The tested alarm rule is two consecutive frame scores at or above **0.75** while the bed rises with the chamber light on. The printer service owns camera capture, motion, and pause behavior. The model does not establish that a stop will occur before a collision. K2 Pro performance has not been tested.
 
