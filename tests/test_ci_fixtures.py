@@ -25,7 +25,7 @@ class CiFixtureTests(unittest.TestCase):
             manifest = json.loads(archive.read("manifest.json"))
             expected = json.loads(archive.read("expected-results.json"))
             self.assertEqual(len(manifest["sequences"]), len(expected["sequences"]))
-            self.assertEqual({s["physical_plate_id"] for s in manifest["sequences"]},
+            self.assertEqual({s["physical_plate_id"] for s in manifest["sequences"] if s["physical_plate_id"] is not None},
                              {f"plate-{n:02d}" for n in range(1, 6)})
             frame_count = alarm_count = 0
             for sequence, results in zip(manifest["sequences"], expected["sequences"]):
@@ -60,7 +60,10 @@ class CiFixtureTests(unittest.TestCase):
                     previous_high = high
                     frame_count += 1
                 self.assertEqual(alarm_frame, results["alarm_on_frame"])
-            self.assertEqual(frame_count, 25)
+            cryogrip = next(s for s in expected["sequences"] if s["id"] == "clear-cryogrip-monitored-rise")
+            self.assertEqual(len(cryogrip["frames"]), 1)
+            self.assertFalse(cryogrip["frames"][0]["above_threshold"])
+            self.assertEqual(frame_count, 26)
             self.assertEqual(alarm_count, 4)
 
 
