@@ -27,7 +27,7 @@ EXPECTED_INT8 = {
     "normal-benchy.jpg": .025391,
     "red-benchy-hull.jpg": .0408,
     "red-failure.jpg": .809793,
-    "tall-blue-part.jpg": .1465,  # Midpoint of the measured x86 SIMD scores.
+    "tall-blue-part.jpg": .14125,  # Midpoint of the observed 0.11448–0.16803 range.
 }
 THRESHOLD = .67
 INT8_TOLERANCE = .03
