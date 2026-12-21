@@ -1,5 +1,5 @@
 name: Export and verify failed-print model
-description: Compare NCNN failure probabilities with ONNX Runtime on the K2 Plus fixtures
+description: Verify FP32 parity and export the classifier-QAT INT8 failed-print candidate
 inputs:
   output:
     description: New directory for the verified runtime assets
@@ -15,8 +15,17 @@ runs:
       run: |
         python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu'
         python -m pip install 'onnx==1.23.2' 'onnxruntime==1.24.4' 'Pillow==13.0.0' 'numpy==2.5.4' 'pnnx==20261020' 'ncnn==1.0.20261020'
-    - name: Export NCNN and verify K2 Plus fixture parity
+    - name: Export and verify classifier-QAT INT8
       shell: bash
       env:
         OUTPUT: ${{ inputs.output }}
-      run: python models/failed_print/tools/verify_runtime.py --output "$OUTPUT"
+      run: |
+        export OMP_THREAD_LIMIT=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+        tools=$(mktemp -d)
+        archive=ncnn-20261020-ubuntu-2404
+        curl -fsSL --retry 3 "https://github.com/Tencent/ncnn/releases/download/20261020/$archive.zip" -o "$tools/ncnn.zip"
+        echo "d3b2dcc98f454424911c2bfe3589c0431f07591b7b2d193f18911be6b1ffc28c  $tools/ncnn.zip" | sha256sum -c -
+        unzip -q "$tools/ncnn.zip" "$archive/bin/ncnn2table" "$archive/bin/ncnn2int8" -d "$tools"
+        python models/failed_print/tools/verify_runtime.py --precision int8 --output "$OUTPUT" --tools "$tools/$archive/bin"
+        # The shared archiver preserves source modes and timestamps.
+        find "$OUTPUT" -type f -exec chmod 0644 {} + -exec touch -d @0 {} +

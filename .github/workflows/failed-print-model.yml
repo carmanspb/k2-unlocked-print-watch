@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'models/failed_print/**'
+      - 'tests/test_failed_print_int8.py'
       - '.github/actions/failed-print-export/**'
       - '.github/actions/prepare-candidate-payload/**'
       - '.github/workflows/failed-print-model.yml'
@@ -25,6 +26,11 @@ jobs:
           tar -xzf release-assets/k2-print-watch-model-failed-print.tar.gz -C unpacked
           diff -r dist/failed-print unpacked
           test "$(find release-assets -name '*.tar.gz' | wc -l)" -eq 1
+      - name: Check INT8 gates and the FP32 control
+        run: |
+          python -m unittest discover -s tests -p test_failed_print_int8.py
+          python models/failed_print/tools/verify_runtime.py --precision fp32 --output control
+          python tests/test_failed_print_int8.py unpacked control
       - uses: actions/upload-artifact@v7
         with:
           name: failed-print-model

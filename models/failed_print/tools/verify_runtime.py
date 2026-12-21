@@ -1,4 +1,4 @@
-"""Convert the pinned failed-print ONNX model and verify NCNN parity."""
+"""Convert the pinned failed-print ONNX model and verify FP32 parity and INT8 decisions."""
 
 import argparse
 import hashlib
@@ -18,6 +18,8 @@ import onnx
 from onnx import numpy_helper
 import onnxruntime as ort
 from PIL import Image
+
+from quantize import INT8_TOLERANCE, THRESHOLD, check_int8, quantize
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "mobilenetv4-640x360"
@@ -39,18 +41,32 @@ def verified_file(record):
     return path
 
 
+def load_net(folder, prefix):
+    net = ncnn.Net()
+    net.opt.num_threads = 1
+    if net.load_param(str(folder / f"{prefix}.param")) or net.load_model(str(folder / f"{prefix}.bin")):
+        raise ValueError(f"NCNN cannot load {prefix}")
+    return net
+
+
+def score(net, tensor):
+    with net.create_extractor() as extractor:
+        if extractor.input("in0", ncnn.Mat(tensor[0]).clone()):
+            raise ValueError("NCNN rejected the input blob")
+        status, result = extractor.extract("out0")
+        if status or result.numpy().size != 1:
+            raise ValueError("NCNN must return one failure probability")
+        return float(result.numpy().item())
+
+
 def convert(model_path, folder):
     shutil.copyfile(model_path, folder / "model.onnx")
     subprocess.run(["pnnx", "model.onnx", "inputshape=[1,3,360,640]", "fp16=0"],
                    cwd=folder, check=True)
-    net = ncnn.Net()
-    net.opt.num_threads = 1
-    if net.load_param(str(folder / "model.ncnn.param")) or net.load_model(str(folder / "model.ncnn.bin")):
-        raise ValueError("NCNN cannot load the fresh conversion")
-    return net
+    return load_net(folder, "model.ncnn")
 
 
-def verify(output, folder):
+def validate_source():
     manifest = json.loads((SOURCE / "manifest.json").read_text())
     model_path = verified_file(manifest)
     fixtures_path = verified_file(manifest["ci_fixtures"])
@@ -79,8 +95,33 @@ def verify(output, folder):
     options.inter_op_num_threads = 1
     session = ort.InferenceSession(str(model_path), sess_options=options,
                                    providers=["CPUExecutionProvider"])
+    return manifest, model_path, fixtures_path, session
+
+
+def verify(output, folder, precision, tools):
+    manifest, model_path, fixtures_path, session = validate_source()
     net = convert(model_path, folder)
+    for suffix, expected in {
+        "bin": "e74ce1920c1dd9e82821a9ce5612ca5f775693433284afb16bf5cb2b01678a07",
+        "param": "9aab1dea832e7fb84ab02bf831d0a41e57971698773dfecc296dbcad372541ba",
+    }.items():
+        if hashlib.sha256((folder / f"model.ncnn.{suffix}").read_bytes()).hexdigest() != expected:
+            raise ValueError("Unexpected FP32 conversion")
+    candidate = calibration = None
+    prefix = "model.ncnn"
+    if precision == "int8":
+        calibration = quantize(folder, SOURCE / "classifier-qat.json", manifest["sha256"],
+                               tools)
+        prefix = "int8"
+        candidate = load_net(folder, prefix)
+    scores, quantized_scores = compare_fixtures(fixtures_path, session, net, candidate)
+    write_assets(output, folder, prefix, manifest, scores, quantized_scores, calibration)
+    print(json.dumps({"fp32": scores, "int8": quantized_scores}, sort_keys=True))
+
+
+def compare_fixtures(fixtures_path, session, net, candidate):
     scores = {}
+    quantized_scores = {}
     with ZipFile(fixtures_path) as archive:
         if archive.testzip() is not None:
             raise ValueError("Damaged fixture archive")
@@ -105,25 +146,27 @@ def verify(output, folder):
             probability = float(session.run(["prob"], {"input": tensor})[0].item())
             if not math.isfinite(probability) or abs(probability - EXPECTED_SCORES[name]) > .02:
                 raise ValueError(f"Inference regression for {name}: {probability}")
-            with net.create_extractor() as extractor:
-                if extractor.input("in0", ncnn.Mat(tensor[0]).clone()):
-                    raise ValueError("NCNN rejected the input blob")
-                status, result = extractor.extract("out0")
-                if status or result.numpy().size != 1:
-                    raise ValueError("NCNN must return one failure probability")
-                ncnn_probability = float(result.numpy().item())
+            ncnn_probability = score(net, tensor)
+            if candidate is not None:
+                measured = score(candidate, tensor)
+                check_int8(name, ncnn_probability, measured)
+                quantized_scores[name] = {"probability": measured,
+                                          "delta_from_fp32": measured - ncnn_probability}
             delta = abs(probability - ncnn_probability)
             if not 0 <= ncnn_probability <= 1 or delta > NCNN_TOLERANCE:
                 raise ValueError(f"NCNN parity failed for {name}: {probability} versus {ncnn_probability}")
             scores[name] = {"onnx": probability, "ncnn": ncnn_probability, "abs_delta": delta}
     if set(scores) != set(EXPECTED_SCORES):
         raise ValueError("Missing fixture scores")
+    return scores, quantized_scores
 
+
+def write_assets(output, folder, prefix, manifest, scores, quantized_scores, calibration):
     output.mkdir(parents=True, exist_ok=False)
     assets = {}
     for suffix in ("param", "bin"):
         destination = output / f"failed-print.{suffix}"
-        shutil.copyfile(folder / f"model.ncnn.{suffix}", destination)
+        shutil.copyfile(folder / f"{prefix}.{suffix}", destination)
         assets[destination.name] = {
             "bytes": destination.stat().st_size,
             "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
@@ -133,6 +176,7 @@ def verify(output, folder):
         shutil.copyfile(SOURCE / "licenses" / name, output / "licenses" / name)
     receipt = {
         "schema": 1,
+        "precision": "int8" if calibration else "fp32",
         "model_id": "failed-print",
         "source_onnx_sha256": manifest["sha256"],
         "fixtures_sha256": manifest["ci_fixtures"]["sha256"],
@@ -141,21 +185,28 @@ def verify(output, folder):
         "contract": json.loads((SOURCE / "metadata.json").read_text()),
         "toolchain": {name: version(name) for name in ("pnnx", "ncnn", "onnx", "onnxruntime", "numpy", "pillow")},
         "assets": assets,
-        "parity": {"fixture_scores": scores, "fixture_printer": "K2 Plus",
+        "parity": {"comparison": "onnx_vs_ncnn_fp32", "fixture_scores": scores, "fixture_printer": "K2 Plus",
                    "abs_probability_tolerance": NCNN_TOLERANCE,
                    "max_abs_probability_delta": max(score["abs_delta"] for score in scores.values())},
         "qualification": "artifact and inference regression only; not a deployment approval or K2 Pro evaluation",
     }
+    if calibration:
+        receipt["quantization"] = {**calibration, "fixture_scores": quantized_scores,
+                                   "control_threshold": .75, "threshold": THRESHOLD, "decision_flips": 0,
+                                   "host_score_tolerance": INT8_TOLERANCE}
     (output / "model-manifest.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
-    print(json.dumps(scores, sort_keys=True))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--precision", choices=("fp32", "int8"), default="int8")
+    parser.add_argument("--tools", type=Path, help="Pinned NCNN converter bin directory")
     args = parser.parse_args()
+    if args.precision == "int8" and not args.tools:
+        parser.error("INT8 requires --tools")
     with tempfile.TemporaryDirectory() as directory:
-        verify(args.output, Path(directory))
+        verify(args.output, Path(directory), args.precision, args.tools)
 
 
 if __name__ == "__main__":

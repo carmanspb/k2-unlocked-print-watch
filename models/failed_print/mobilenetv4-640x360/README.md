@@ -4,7 +4,7 @@ This is a MobileNetV4-Conv-Small image classifier. The **architecture comes
 from timm**; the **trained weights come from PrintGuard Light** by Oliver
 Bravery. We adapted the ONNX export to use the full 640×360 chamber image and
 corrected the spatial-pooling normalization for its 12×20 feature map. The
-trained parameter tensors were not changed or fine-tuned. The exact source,
+FP32 control retains the original learned tensors. The exact source,
 adaptation, and artifact hash are in [manifest.json](manifest.json).
 
 Decode RGB, bilinearly resize the entire frame to 640×360, scale bytes to
@@ -19,14 +19,42 @@ Oliver. [Third-party notices](licenses/THIRD_PARTY_NOTICES.md) credit the timm s
 checkpoint and describe our ONNX adaptation. These weights are **not** under
 K2 Unlocked's CC BY-NC-SA or commercial model license.
 
-The **Verify failed-print model** workflow checks the source and fixture hashes,
-converts the ONNX model to NCNN with pinned pnnx, and compares all fixture scores
-against ONNX Runtime. The uploaded artifact contains `failed-print.param`,
-`failed-print.bin`, the verification manifest, and the license and attribution
-files. Its NCNN blobs are `in0` and `out0`. The output is a failure probability.
+## Release preparation
 
-The expected score of 0.104 for `black-failure.jpg` records a known false
-negative at the default 0.75 threshold. The regression check allows an
-absolute difference of 0.02 from the recorded ONNX score. The parity check
-allows 0.01 between NCNN and ONNX. A passing run can reproduce a missed
-failure. See the [fixture results](../../../docs/failed-print-release-notes.md#known-limitation).
+The failed-print export action builds **classifier-QAT INT8** by default.
+The [source coefficients and activation scales](classifier-qat.json) apply
+only to the pinned FP32 ONNX. The 1,280 coefficients replace
+`onnx::MatMul_578`. The bias, backbone and pooling stay frozen.
+The coefficients inherit the [PrintGuard terms](licenses/LICENSE.md).
+
+The classifier was fitted to the FP32 spatial and pooled logits with
+straight-through weight rounding, a weight anchor and frozen ARM INT8
+features (16 full-batch Adam steps at 0.00016). CI reproduces conversion
+from the committed coefficients. It needs neither training nor private
+images. Calibration used 64 frames with KL scales except for convrelu_0
+(input range), convrelu_1 and conv_50 (range corrections). NCNN recomputes
+weight scales from the original model with a constant probe. CI replaces
+every probe activation scale and checks the full table, QAT ONNX, NCNN
+graph and weight digests before accepting the export.
+
+Run **Verify failed-print model** to exercise the release archive and
+standalone FP32 control. For a local build use the dependencies and converter
+archive pinned in `.github/actions/failed-print-export/action.yml`. Set
+`OMP_THREAD_LIMIT=1` and run from the repository root.
+
+```sh
+python models/failed_print/tools/verify_runtime.py --tools "$NCNN_BIN" --output dist/failed-print
+python models/failed_print/tools/verify_runtime.py --precision fp32 --output control
+python tests/test_failed_print_int8.py dist/failed-print control
+```
+
+NCNN uses `in0` and `out0` with a single failure probability. The paired
+service defaults to 0.67 for INT8. Both the first frame and a fresh
+confirmation must reach the threshold. For rollback use the previous FP32
+artifact with its 0.75 setting.
+
+The original ONNX fixture limit is 0.02 and FP32 NCNN parity is 0.01.
+INT8 has separate host score pins (absolute tolerance 0.03) and must match
+the three FP32 decisions at their respective operating points. The fixture
+set includes a known miss. These checks cannot establish alert equivalence.
+See the [fixture notes](../../../docs/failed-print-release-notes.md#known-limitation).
