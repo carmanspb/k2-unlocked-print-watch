@@ -14,6 +14,7 @@ import tempfile
 from zipfile import ZipFile
 
 import ncnn
+import numpy as np
 from PIL import Image
 import torch
 
@@ -33,6 +34,24 @@ def verified_file(folder, record):
     return path
 
 
+def read_fixture_image(path, data, width, height):
+    if Path(path).suffix == '.nv12':
+        pixels = width * height
+        if width % 2 or height % 2 or len(data) != pixels * 3 // 2:
+            raise ValueError(f'Unexpected NV12 fixture size: {path}')
+        planes = np.frombuffer(data, dtype=np.uint8)
+        luma = planes[:pixels].reshape(height, width).astype(np.int32) * 64
+        chroma = planes[pixels:].reshape(height // 2, width // 2, 2).astype(np.int32) - 128
+        u, v = chroma.repeat(2, axis=0).repeat(2, axis=1).transpose(2, 0, 1)
+        # Match the printer runner's full-range ncnn::yuv420sp2rgb_nv12 conversion.
+        rgb = np.stack((luma + 90 * v, luma - 22 * u - 46 * v, luma + 113 * u), axis=-1)
+        return Image.fromarray((rgb >> 6).clip(0, 255).astype(np.uint8))
+    with Image.open(io.BytesIO(data)) as image:
+        if image.mode != 'RGB' or image.size != (width, height):
+            raise ValueError(f'Unexpected fixture image: {path}')
+        return image.copy()
+
+
 def check_parity(model, folder, fixtures, width, height, contract):
     net = ncnn.Net()
     net.opt.num_threads = 1
@@ -50,10 +69,9 @@ def check_parity(model, folder, fixtures, width, height, contract):
             streak = 0
             alarm = None
             for frame in sequence['frames']:
-                with Image.open(io.BytesIO(archive.read(frame['path']))) as image:
-                    if image.mode != 'RGB' or image.size != (width, height):
-                        raise ValueError(f"Unexpected fixture image: {frame['path']}")
-                    tensor = transform(image).unsqueeze(0)
+                path = frame['path']
+                image = read_fixture_image(path, archive.read(path), width, height)
+                tensor = transform(image).unsqueeze(0)
                 pt = model(tensor).item()
                 with net.create_extractor() as extractor:
                     if extractor.input('in0', ncnn.Mat(tensor.numpy(), batch_index=0).clone()):
@@ -71,6 +89,10 @@ def check_parity(model, folder, fixtures, width, height, contract):
                         or score_delta > expected['recommended_abs_score_tolerance']
                         or above != (pt_score >= threshold) or above != frame['above_threshold']):
                     raise ValueError(f"Parity failed for {frame['path']}: logits {pt}, {nc}")
+                if Path(path).suffix == '.nv12':
+                    native_delta = abs(nc_score - frame['native_score'])
+                    if native_delta > expected['recommended_abs_score_tolerance']:
+                        raise ValueError(f'Native runner score differs for {path}: delta {native_delta}')
                 streak = streak + 1 if above else 0
                 if streak == confirmation and alarm is None:
                     alarm = frame['path']
