@@ -26,23 +26,23 @@
     "confirmation_frames": 2
   },
   "license": "CC-BY-NC-SA-4.0",
-  "training_labels_sha256": "726119aab6c8498f18f7bacc942c863605102409962022bf9c14141140027b01",
+  "training_labels_sha256": "f28ec3114b8e593033b66c94c155c30148039e221c264598fd99b744e4c7dbd8",
   "dataset": "https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris",
   "ci_fixtures": {
     "path": "ci-fixtures.zip",
-    "sha256": "480cc1b4e866e5ef1d32ccbadbe45d9c63094b145f2245b5e876902288dabbbc",
-    "bytes": 1608189,
+    "sha256": "1505cc622564412b091ca2a3789619410c1c94619bbf562904fa80292c81b5da",
+    "bytes": 1903735,
     "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c"
   },
   "artifacts": {
     "checkpoint": {
       "path": "k2-plus-bed-debris.pt",
-      "sha256": "9aedd82ebb8270c6fd0074360a6b9672e83349080b7d0c0ce23693f7c7545fcf",
-      "bytes": 6206487
+      "sha256": "54468130552898d8cec462b8d88332fe81c327f33f12b35379e8e57a31ba693e",
+      "bytes": 6201847
     },
     "ncnn_weights": {
       "path": "k2-plus-bed-debris.ncnn.bin",
-      "sha256": "ea0787ecb56d88257b396f531929a4347ef07e436b0beb7702b6fa4efa18b47b",
+      "sha256": "f266daf7117119ea5c7fc3c863e5a26b2c117b8f4cf4a483cf1cc75c92ced5e0",
       "bytes": 6051516
     },
     "ncnn_graph": {
@@ -55,5 +55,6 @@
   "runtime_io": {
     "input_blob": "in0",
     "output_blob": "out0"
-  }
+  },
+  "parent_checkpoint_sha256": "9aedd82ebb8270c6fd0074360a6b9672e83349080b7d0c0ce23693f7c7545fcf"
 }

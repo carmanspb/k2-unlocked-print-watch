@@ -50,9 +50,10 @@ def check_parity(model, folder, fixtures, width, height, contract):
             streak = 0
             alarm = None
             for frame in sequence['frames']:
-                with Image.open(io.BytesIO(archive.read(frame['path']))) as image:
+                path = frame['path']
+                with Image.open(io.BytesIO(archive.read(path))) as image:
                     if image.mode != 'RGB' or image.size != (width, height):
-                        raise ValueError(f"Unexpected fixture image: {frame['path']}")
+                        raise ValueError(f'Unexpected fixture image: {path}')
                     tensor = transform(image).unsqueeze(0)
                 pt = model(tensor).item()
                 with net.create_extractor() as extractor:
@@ -71,6 +72,10 @@ def check_parity(model, folder, fixtures, width, height, contract):
                         or score_delta > expected['recommended_abs_score_tolerance']
                         or above != (pt_score >= threshold) or above != frame['above_threshold']):
                     raise ValueError(f"Parity failed for {frame['path']}: logits {pt}, {nc}")
+                if 'native_score' in frame:
+                    native_delta = abs(nc_score - frame['native_score'])
+                    if native_delta > expected['recommended_abs_score_tolerance']:
+                        raise ValueError(f'Native runner score differs for {path}: delta {native_delta}')
                 streak = streak + 1 if above else 0
                 if streak == confirmation and alarm is None:
                     alarm = frame['path']
