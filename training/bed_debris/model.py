@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import torch
 from torch import nn
 from torchvision.models import (
     mobilenet_v3_large,
@@ -10,12 +11,37 @@ from torchvision.models import (
 )
 
 
+class GuardedBedModel(nn.Module):
+    """Bound a learned empty-bed filter by the selected parent model's score."""
+
+    def __init__(self, parent: nn.Module, *, plate_filter: bool = False):
+        super().__init__()
+        self.features = parent.features
+        self.avgpool = parent.avgpool
+        self.classifier = parent.classifier
+        self.empty_filter = nn.Linear(parent.classifier[-1].in_features, 1)
+        self.plate_filter = (nn.Linear(parent.classifier[-1].in_features, 1)
+                             if plate_filter else None)
+
+    def forward(self, image):
+        pooled = torch.flatten(self.avgpool(self.features(image)), 1)
+        hidden = self.classifier[:-1](pooled)
+        score = torch.minimum(self.classifier[-1](hidden), self.empty_filter(hidden))
+        if self.plate_filter is not None:
+            score = torch.minimum(score, self.plate_filter(hidden))
+        return score
+
+
 def create_model(*, pretrained: bool, pooling: str = "average",
                  architecture: str = "mobilenet_v3_small") -> nn.Module:
     if pretrained:
         raise ValueError("Only random initialization or an explicit checkpoint is supported")
     if pooling not in {"average", "maximum"}:
         raise ValueError(f"Unsupported pooling: {pooling}")
+    plate_filter = architecture == "mobilenet_v3_small_guarded_plate"
+    guarded = architecture == "mobilenet_v3_small_guarded" or plate_filter
+    if guarded:
+        architecture = "mobilenet_v3_small"
     if architecture == "mobilenet_v3_small":
         model = mobilenet_v3_small(weights=None)
     elif architecture == "mobilenet_v3_large":
@@ -33,4 +59,4 @@ def create_model(*, pretrained: bool, pooling: str = "average",
         if pooling != "average":
             raise ValueError("ShuffleNetV2 supports average pooling only")
         model.fc = nn.Linear(model.fc.in_features, 1)
-    return model
+    return GuardedBedModel(model, plate_filter=plate_filter) if guarded else model

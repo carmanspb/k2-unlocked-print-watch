@@ -66,6 +66,7 @@ def check_parity(model, folder, fixtures, width, height, contract):
                 if not all(map(math.isfinite, (pt, nc))):
                     raise ValueError(f"Non-finite inference result: {frame['path']}")
                 pt_score, nc_score = torch.tensor([pt, nc]).sigmoid().tolist()
+                check_reference(frame, pt, nc, pt_score, nc_score, expected)
                 logit_delta, score_delta = abs(pt - nc), abs(pt_score - nc_score)
                 above = nc_score >= threshold
                 if (logit_delta > expected['recommended_abs_logit_tolerance']
@@ -89,6 +90,18 @@ def check_parity(model, folder, fixtures, width, height, contract):
                 max_abs_score_delta=max_score_delta)
 
 
+def check_reference(frame, pt, nc, pt_score, nc_score, expected):
+    """Catch a changed checkpoint/export even when its decision stays the same."""
+    for field, actual, tolerance in (
+        ('pytorch_logit', pt, expected['recommended_abs_logit_tolerance']),
+        ('ncnn_logit', nc, expected['recommended_abs_logit_tolerance']),
+        ('pytorch_score', pt_score, expected['recommended_abs_score_tolerance']),
+        ('ncnn_score', nc_score, expected['recommended_abs_score_tolerance']),
+    ):
+        if not math.isfinite(frame[field]) or abs(actual - frame[field]) > tolerance:
+            raise ValueError(f"Stored {field} reference differs for {frame['path']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -99,6 +112,9 @@ def main():
     fixtures = verified_file(source, manifest['ci_fixtures'])
     torch.set_num_threads(1)
     checkpoint = torch.load(checkpoint_path, map_location='cpu', weights_only=True)
+    native_reference = manifest.get('native_reference_checkpoint_sha256')
+    if native_reference and checkpoint.get('qualification_checkpoint_sha256') != native_reference:
+        raise ValueError('Checkpoint does not identify its native qualification source')
     model = create_model(pretrained=False, pooling=checkpoint['pooling'],
                          architecture=checkpoint['architecture'])
     model.load_state_dict(checkpoint['state_dict'], strict=True)

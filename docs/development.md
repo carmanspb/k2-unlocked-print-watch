@@ -88,3 +88,30 @@ For an export experiment:
 ```sh
 python -m training.bed_debris.export_onnx --checkpoint path/to/new-model/best.pt --output path/to/new-model/obstruction.onnx
 ```
+
+## Reproduce the bed-debris CI build
+
+Use Python 3.12 and the exact CPU tool versions in
+[the export action](../.github/actions/bed-debris-export/action.yml). From a clean
+checkout, run:
+
+```sh
+python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu' 'torchvision==0.29.2+cpu'
+python -m pip install 'pnnx==20261020' 'ncnn==1.0.20261020' 'Pillow==13.0.0' 'numpy==2.5.4'
+for suite in test_ci_fixtures.py test_guarded_model.py test_export_references.py; do
+  python -m unittest discover -s tests -p "$suite"
+done
+python -m training.bed_debris.export_ncnn --output dist/bed-debris
+```
+
+The output directory must not already exist. The exporter verifies the checkpoint
+and fixture hashes, compares the fresh NCNN export with PyTorch and stored
+references, and checks two-frame alarm timing. Native-runner references remain
+part of qualification. `model-manifest.json` records the checkpoint, fixture,
+toolchain and actual exported asset hashes. The release preparation action uses
+this same exporter and packages the four files in `dist/bed-debris`.
+
+After a model change, also replay the complete archived regression corpus against
+the actual CI artifact. This larger private replay is separate from the portable
+81-frame CI fixture. Compare both individual errors and first confirmed alarms;
+retaining a binary decision alone does not establish unchanged alarm timing.
