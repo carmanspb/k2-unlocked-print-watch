@@ -1,5 +1,7 @@
 # Documentation
 
+For printer owners, see [how to respond to a Print Watch alert](https://k2unlocked.org/walkthrough-print-watch.html).
+
 Use these guides to understand and reproduce the K2 Plus bed-obstruction research. The printer service is developed in a separate project.
 
 ## Understand the project
