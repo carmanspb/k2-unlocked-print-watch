@@ -20,5 +20,7 @@ runs:
       env:
         OUTPUT: ${{ inputs.output }}
       run: |
-        python -m unittest discover -s tests -p test_ci_fixtures.py
+        for suite in test_ci_fixtures.py test_guarded_model.py test_export_references.py; do
+          python -m unittest discover -s tests -p "$suite"
+        done
         python -m training.bed_debris.export_ncnn --output "$OUTPUT"
