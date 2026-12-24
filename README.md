@@ -1,10 +1,33 @@
-![K2 Unlocked](https://raw.githubusercontent.com/carmanspb/k2-unlocked/main/assets/banner.png)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/carmanspb/k2-unlocked/main/assets/banner.png" alt="K2 Unlocked" width="830">
+</p>
 
-<h1 align="center">K2 Unlocked • Print Watch</h1>
+<p align="center">
+  <a href="https://github.com/carmanspb/k2-unlocked-print-watch/releases?q=bed-debris-v"><img alt="Bed debris model release" src="https://img.shields.io/github/v/release/carmanspb/k2-unlocked-print-watch?filter=bed-debris-v%2A&amp;label=Bed%20debris&amp;color=238636"></a>
+  &ensp;
+  <a href="https://github.com/carmanspb/k2-unlocked-print-watch/releases?q=failed-print-v"><img alt="Failed print model release" src="https://img.shields.io/github/v/release/carmanspb/k2-unlocked-print-watch?filter=failed-print-v%2A&amp;label=Failed%20print&amp;color=238636"></a>
+  &ensp;
+  <a href="LICENSE"><img alt="Source code license GPL-3.0" src="https://img.shields.io/badge/Code%20license-GPL--3.0-0969DA?style=flat"></a>
+  &ensp;
+  <a href="https://github.com/sponsors/carmanspb"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/Sponsor%20Me!-white?style=social&amp;logo=github"></a>
+  &ensp;
+  <a href="https://ko-fi.com/k2unlocked"><img alt="Support K2 Unlocked on Ko-fi" src="https://img.shields.io/badge/Ko--fi-white?logo=kofi&amp;logoColor=F16061&amp;style=social"></a>
+</p>
+
+<h4 align="center">
+  <a href="https://k2unlocked.org/install.html"><strong>Get K2 Unlocked</strong></a> &middot;
+  <a href="https://k2unlocked.org/features/print-watch/index.html">Print Watch features</a> &middot;
+  <a href="https://k2unlocked.org/features/performance-comparisons/index.html">Performance</a> &middot;
+  <a href="https://k2unlocked.org/want-to-help.html">Contributing</a>
+</h4>
+
+### K2 Unlocked Print Watch
 
 K2 Unlocked Print Watch contains the tools, models, and model research for recognizing bed obstructions or failed prints in K2 chamber camera frames. The K2 Plus bed-debris model scores each frame as the bed rises. Failed-print detection uses a separate [MobileNetV4 model](models/failed_print/README.md).
 
 The [K2 Plus Bed Debris Dataset](https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris) contains the published images, labels, plate registry, and provenance under CC BY-SA 4.0. This repository contains the code to capture, review, train, evaluate, and export models. The printer service is a separate project.
+
+If you use Print Watch on your printer, see [how to respond to an alert](https://k2unlocked.org/walkthrough-print-watch.html) and the [Print Watch overview](https://k2unlocked.org/features/print-watch/index.html) ([Markdown source](https://github.com/carmanspb/k2-unlocked/blob/main/site/content/features/10-print-watch/overview.md)).
 
 ## Start here
 
@@ -53,8 +76,13 @@ alert threshold. K2 Plus fixture checks verify export parity only.
 
 The [model manifest](models/bed_debris/manifest.json) records file hashes and training provenance. CI assigns the release version. See [rights and dependencies](docs/licensing.md).
 
-## Affiliation, risk, and warranty
+## Affiliation
 
-K2 Unlocked is an independent open-source project for Creality K2 printers. Creality has no affiliation with K2 Unlocked and does not endorse it. This repository does not bundle proprietary Creality code or firmware.
+K2 Unlocked is an independent open-source project for Creality K2 printers.
+Creality has no affiliation with K2 Unlocked and does not endorse it.
+K2 Unlocked does not bundle proprietary Creality code, scripts, or binaries.
+The printer's controllers and MCUs continue to run the Creality firmware already installed on them.
+
+## Risk and warranty
 
 Using an unvalidated obstruction score to control a printer can damage the printer or a print. To the extent permitted by law, the source code and other materials in this repository are provided “as is,” without warranty. The authors and contributors are not liable for loss or damage arising from their use, unless applicable law requires otherwise.
