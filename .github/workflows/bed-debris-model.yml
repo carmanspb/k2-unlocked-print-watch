@@ -4,6 +4,7 @@ on:
     paths:
       - 'models/bed_debris/**'
       - 'training/bed_debris/model.py'
+      - 'training/bed_debris/train.py'
       - 'training/bed_debris/dataset.py'
       - 'training/bed_debris/export_ncnn.py'
       - 'tests/test_ci_fixtures.py'

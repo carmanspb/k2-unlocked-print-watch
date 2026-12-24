@@ -12,6 +12,13 @@ The checkpoint is a Torchvision MobileNetV3 Small binary classifier with maximum
 
 This candidate preserves the saved full-sweep parent's image features, classifier, and first empty-bed filter. A second linear filter uses the same 1,024 classifier features. The output is the minimum of all three logits, so it cannot increase the saved parent's score. The checkpoint architecture is `mobilenet_v3_small_guarded_plate`; the model loader supports both this architecture and the earlier `mobilenet_v3_small_guarded`. The runtime receives one obstruction score with the same threshold and confirmation rule.
 
+For a new continuation through `training.bed_debris.train`, pass
+`--init-checkpoint models/bed_debris/k2-plus-bed-debris.pt`
+`--architecture mobilenet_v3_small_guarded_plate --pooling maximum`
+and the reviewed dataset/output arguments. The generic trainer optimizes all
+parameters; reproducing this candidate's filter-only fit requires its recorded
+frozen-parent training protocol.
+
 ## CI parity fixtures
 
 [`ci-fixtures.zip`](ci-fixtures.zip) contains 81 ordered 640 × 360 frames in 23 sequences covering five registered physical plates, a frame manifest, PyTorch and NCNN reference results, and expected two-frame alarm events. The archive is self-contained for CI; its README specifies the input transform, tolerances, and how to reset alarm state between sequences. The archive hash and source dataset revision are recorded in [the model manifest](manifest.json). The archive includes one clear CryoGrip training frame and a held-out two-frame worn CryoGrip alert stored as lossless RGB fixtures. CI compares those scores with the native runner scores from the source NV12 frames and verifies that the pair does not alarm. Additional sequences cover all five corrected Creality frames, every saved false-alarm pair, the full fresh rise with its isolated high scores, and a worn-plate debris positive control. CI checks fixture/checkpoint identity and measured score references as well as threshold flags and first-alarm timing. Image sources and CC BY-SA 4.0 attribution are recorded in the archive.

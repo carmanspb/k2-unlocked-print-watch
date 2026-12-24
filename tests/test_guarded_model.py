@@ -1,10 +1,13 @@
 """A learned empty-bed filter must never increase the parent's debris score."""
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 try:
     import torch
     from torch import nn
     from training.bed_debris.model import GuardedBedModel
+    from training.bed_debris.train import parse_args
 except ImportError:
     torch = None
 
@@ -20,6 +23,17 @@ def small_parent():
 
 @unittest.skipIf(torch is None, "Model test requires the export toolchain")
 class GuardedModelTests(unittest.TestCase):
+    def test_training_cli_accepts_both_guarded_checkpoint_architectures(self):
+        for architecture in ("mobilenet_v3_small_guarded", "mobilenet_v3_small_guarded_plate"):
+            with self.subTest(architecture=architecture), patch("sys.argv", [
+                "train", "--labels", "labels.jsonl", "--image-root", "images",
+                "--output", "output", "--architecture", architecture,
+                "--pooling", "maximum", "--init-checkpoint", "parent.pt",
+            ]):
+                args = parse_args()
+                self.assertEqual(args.architecture, architecture)
+                self.assertEqual(args.init_checkpoint, Path("parent.pt"))
+
     def test_parent_score_is_preserved_or_reduced(self):
         parent = small_parent()
         model = GuardedBedModel(parent).eval()

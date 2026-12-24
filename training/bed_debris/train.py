@@ -75,7 +75,9 @@ def parse_args():
     parser.add_argument("--require-cuda", action="store_true")
     parser.add_argument("--pooling", choices=("average", "maximum"), default="average")
     parser.add_argument("--architecture", choices=("mobilenet_v3_small", "mobilenet_v3_large",
-                                                    "shufflenet_v2_x1_0"),
+                                                    "shufflenet_v2_x1_0",
+                                                    "mobilenet_v3_small_guarded",
+                                                    "mobilenet_v3_small_guarded_plate"),
                         default="mobilenet_v3_small")
     parser.add_argument("--run-balanced", action="store_true",
                         help="Sample capture runs equally within each class")
