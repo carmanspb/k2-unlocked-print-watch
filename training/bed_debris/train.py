@@ -77,7 +77,11 @@ def parse_args():
     parser.add_argument("--architecture", choices=("mobilenet_v3_small", "mobilenet_v3_large",
                                                     "shufflenet_v2_x1_0",
                                                     "mobilenet_v3_small_guarded",
-                                                    "mobilenet_v3_small_guarded_plate"),
+                                                    "mobilenet_v3_small_guarded_plate",
+                                                    "mobilenet_v3_small_guarded_spatial",
+                                                    "mobilenet_v3_small_guarded_spatial_masked",
+                                                    "mobilenet_v3_small_spatial_masked",
+                                                    "mobilenet_v3_small_spatial_bed_roi"),
                         default="mobilenet_v3_small")
     parser.add_argument("--run-balanced", action="store_true",
                         help="Sample capture runs equally within each class")

@@ -1,5 +1,9 @@
 # Empty-bed debris model qualification
 
+This is the historical qualification record for bed-debris v1.1.3. See the
+[spatial-context continuation](bed-debris-spatial-candidate.md) for the current
+post-print candidate and its remaining acceptance limits.
+
 This continuation reduces empty-bed alarms while preserving the released model's
 image features and classifier. Two linear filters use the existing classifier
 features; the final logit is the minimum of the original classifier and both
