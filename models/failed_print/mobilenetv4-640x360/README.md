@@ -59,3 +59,8 @@ part. The original ONNX fixture limit is 0.02, FP32 NCNN parity is 0.01, and
 the INT8 host score tolerance is 0.03. The models must agree on each fixture's
 decision at their respective thresholds. These frames exercise export and
 inference regressions. Small dark fragments remain a known detection limit.
+
+The verifier prints the FP32 and INT8 measurements as JSON in the build log.
+Host CPUs can produce different scores for the same model. The packaged
+manifest records the fixture names, tolerances and INT8 decisions so those
+score differences do not change the release checksum.

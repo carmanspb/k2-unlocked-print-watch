@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "models/failed_print/tools"))
@@ -17,6 +18,26 @@ FP32_HASHES = {
 
 
 class QuantizationTests(unittest.TestCase):
+    def test_host_score_variation_keeps_payload_identical(self):
+        from verify_runtime import SOURCE, write_assets
+
+        manifest = json.loads((SOURCE / "manifest.json").read_text())
+        name = "blue-benchy-late.jpg"
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for suffix in ("bin", "param"):
+                (folder / f"int8.{suffix}").write_bytes(b"fixed model")
+            payloads = []
+            for index, probability in enumerate((.02989327, .05199734)):
+                control = .03622 + index * .000001
+                check_int8(name, control, probability)
+                output = folder / str(index)
+                scores = {name: {"onnx": .03622, "ncnn": control, "abs_delta": abs(.03622 - control)}}
+                measured = {name: {"probability": probability, "delta_from_fp32": probability - control}}
+                write_assets(output, folder, "int8", manifest, scores, measured, {"method": "classifier-qat"})
+                payloads.append({p.relative_to(output): p.read_bytes() for p in output.rglob("*") if p.is_file()})
+            self.assertEqual(payloads[0], payloads[1])
+
     def test_replace_only_activations(self):
         raw = "conv_param_0 1.0 2.0 \nconv 7.0 \ngemm_0_param_1 1.0 \n"
         self.assertEqual(restore_activations(raw, {"conv": 3.25}),
@@ -41,6 +62,9 @@ def verify_payloads(candidate, control):
     for root, precision in ((candidate, "int8"), (control, "fp32")):
         manifest = json.loads((root / "model-manifest.json").read_text())
         test.assertEqual(manifest["precision"], precision)
+        test.assertEqual(manifest["parity"]["fixtures"], sorted(EXPECTED_SCORES))
+        test.assertNotIn("fixture_scores", manifest["parity"])
+        test.assertNotIn("max_abs_probability_delta", manifest["parity"])
         test.assertEqual(manifest["model_id"], "failed-print")
         test.assertEqual(manifest["runtime_io"], {
             "input_blob": "in0", "output_blob": "out0", "output_type": "failure_probability"})
@@ -65,7 +89,8 @@ def verify_payloads(candidate, control):
         test.assertEqual(gates["qat_onnx_sha256"],
                          "3da201f4c6902f21bf4f232d808298f84c4e9bacb55e4868c5fd641f1ef58a13")
         test.assertEqual(gates["decision_flips"], 0)
-        test.assertEqual(set(gates["fixture_scores"]), set(EXPECTED_SCORES))
+        test.assertNotIn("fixture_scores", gates)
+        test.assertEqual(set(gates["fixture_decisions"]), set(EXPECTED_SCORES))
         test.assertEqual(gates["table_sha256"],
                          "9da95545a67fbae2223f225ff21a6c712e3da2d600d506170e1e82919b97d8f6")
         test.assertEqual(gates["config_sha256"],
@@ -73,7 +98,7 @@ def verify_payloads(candidate, control):
         test.assertEqual(manifest["assets"]["failed-print.bin"]["sha256"],
                          "c43a5809e1b989ba7e6e9ae7ca4e643759db4084ed68eed7137a087a52d38478")
         for name, expected_score in EXPECTED_SCORES.items():
-            test.assertEqual(gates["fixture_scores"][name]["probability"] >= .67, expected_score >= .75)
+            test.assertEqual(gates["fixture_decisions"][name], expected_score >= .75)
     test.assertLess((candidate / "failed-print.bin").stat().st_size,
                     (control / "failed-print.bin").stat().st_size)
 
