@@ -191,13 +191,14 @@ def write_assets(output, folder, prefix, manifest, scores, quantized_scores, cal
         "contract": json.loads((SOURCE / "metadata.json").read_text()),
         "toolchain": {name: version(name) for name in ("pnnx", "ncnn", "onnx", "onnxruntime", "numpy", "pillow")},
         "assets": assets,
-        "parity": {"comparison": "onnx_vs_ncnn_fp32", "fixture_scores": scores, "fixture_printer": "K2 Plus",
-                   "abs_probability_tolerance": NCNN_TOLERANCE,
-                   "max_abs_probability_delta": max(score["abs_delta"] for score in scores.values())},
+        "parity": {"comparison": "onnx_vs_ncnn_fp32", "fixtures": sorted(scores), "fixture_printer": "K2 Plus",
+                   "abs_probability_tolerance": NCNN_TOLERANCE},
         "qualification": "artifact and inference regression only; not a deployment approval or K2 Pro evaluation",
     }
     if calibration:
-        receipt["quantization"] = {**calibration, "fixture_scores": quantized_scores,
+        # Host SIMD paths can change probabilities. Keep measurements in the CI log.
+        decisions = {name: score["probability"] >= THRESHOLD for name, score in quantized_scores.items()}
+        receipt["quantization"] = {**calibration, "fixture_decisions": decisions,
                                    "control_threshold": .75, "threshold": THRESHOLD, "decision_flips": 0,
                                    "host_score_tolerance": INT8_TOLERANCE}
     (output / "model-manifest.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
