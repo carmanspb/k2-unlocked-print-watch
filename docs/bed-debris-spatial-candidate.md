@@ -1,101 +1,126 @@
-# Post-print empty-bed candidate
+# Rear-bed-mask FP32 candidate
 
-This candidate suppresses the recorded post-print false-alarm sequences without
-raising the threshold or masking the upper image. It is an incremental context
-filter, not a validated object localizer or a demonstrated cure for future plate
-wear. Live homing acceptance remains pending.
+This candidate addresses false alarms from changing plate appearance and the
+parked toolhead area with a fixed camera mask and a trained spatial classifier.
+It replaces the former parent-bounded context filter. The runtime receives the
+same single obstruction logit at 640 × 360; threshold 0.75 and two-frame
+confirmation are unchanged. Quantization is not part of this candidate.
 
-## Model and fitting
+## Model and fitting exposure
 
-The released parent checkpoint is unchanged, including its image extractor,
-classifier and two existing linear filters. The new head receives the 96-channel
-spatial map before the final pointwise convolution. A 3×3 convolution with 64
-outputs, HardSwish and a one-channel pointwise convolution combine evidence
-before spatial maximum pooling. The final logit is the minimum of the parent and
-head logits. The head adds 55,425 parameters; export estimates rise from 543.145
-to 569.795 million FLOPs. No height, plate identity or object category is required.
+The fixed excluded polygon is `(0,0)`, `(640,0)`, `(640,105)`, `(322,53)`,
+`(0,100)`. Its raster mask excludes 50,071 pixels and retains 180,329. It uses
+normalized-zero fill and has no live height input. Tests verify that excluded
+pixels cannot affect the output and retained pixels still affect inference.
+The public model factory retains loaders for the earlier saved architectures.
 
-Fifty-one source keyframes received coarse visual box review. Thirty-eight
-training sources, with 110 available original/colour-variant records, supplied
-localization supervision; a hand-related example and ambiguous examples were
-excluded. The visual extractor stayed frozen. Labelled historical frames were
-subsequently reused as retention constraints, including the existing CI fixture
-encodings: 3,735 previously correct positive anchors and 2,450 clear anchors,
-including repeated fixture views. Unlabelled inputs received no fitting labels.
-These are rehearsal counts, not independent object counts or acceptance accuracy.
+The encoder is the MobileNetV3 Small feature prefix before its final pointwise
+convolution. A 96→64→1 convolutional head returns a spatial maximum. Its features
+and head are trainable; there is no minimum with the old classifier's score.
 
-A first export lost real-debris decisions on JPEG fixture encodings despite
-retaining their source images. It was rejected. The selected continuation includes
-those reviewed encodings in its declared rehearsal scope and requires wider
-score margins. Original captures, rejected checkpoints, source annotations,
-feature-cache verification, fitting scripts and reports remain outside Git.
+The final 2,000-step continuation ran in 152 seconds on an RTX 5090 with
+float32 CUDA, a fixed random seed and fresh AdamW optimizer state. Positive
+sampling uses consecutive reviewed pairs and explicit timing windows, with
+region supervision for reviewed visible objects. Clear views include controlled
+wear-preserving and photometric variations. Source, trainer, input-manifest,
+promotion and sequence-plan hashes are retained with the model provenance.
 
-The two exact latest alert frames and a separately sampled 30-frame post-print
-rise received no gradient updates. The first evaluation was recorded before any
-later regression use. These samples cover one changed post-print appearance;
-they do not establish generalization to every later scratch or reflection.
+The replay manifest contains 6,677 rows: 4,084 labelled obstructed, 2,464 clear
+and 129 unlabelled. The unknown rows are scored but excluded from label accuracy
+and fitting labels. Historical labels, including old validation/test splits,
+were reused for fitting and selection. This is rehearsal, not held-out accuracy.
 
-## Regression results
+Fourteen valid post-print clear views were promoted into fitting; four later
+views from that same run were excluded from gradients but are not independent
+acceptance. Frames after toolhead movement remain archived and scored while
+being excluded from valid alarm decisions and clear-bed fitting. Fourteen
+reviewed visible pink-piece views, with five controlled photometric recipes,
+added 70 positive rows from one object. Frames before reliable appearance and
+after inspection were not assigned invented fitting labels. The later live
+captures described below received no gradient updates.
 
-The fresh NCNN export passed all 81 previous fixture frames with unchanged
-PyTorch/NCNN numeric tolerances. All five genuine fixture alarm confirmations
-retain their original frame. Previously high clear-frame references are
-intentionally updated to record suppression.
+## Actual exported-artifact regression
 
-The complete 6,512-image historical replay has no newly wrong labelled frames,
-no lost or later previously confirmed debris alarms and no new clear alarms.
-The curated 6,100-image counts remain 3,714 true-positive debris frames, 247 misses
-and 2,139 true-negative clear frames. All 19 high clear frames in the broader
-replay are suppressed, including its previous confirmed reflective-plate false
-alarm. Historical labelled records were reused in fitting; this is retention
-verification rather than held-out accuracy. The 129 unlabelled records remain
-excluded from accuracy claims.
+The full 6,677-row NCNN replay had zero GPU/NCNN threshold disagreements; the
+maximum probability difference was approximately 0.0000115. All 2,464 clear
+rows remained below 0.75. The 129 unlabelled rows are reported separately.
 
-On the excluded post-print alert pair, scores change from approximately
-0.800/0.755 to 0.196/0.037. The sampled rise's former confirming pair becomes
-0.139/0.933 and no longer confirms. One isolated active high remains at sampled
-frame 7. Another high occurs at frame 30, after inspection ended. The separate
-zero-high-frame quality target therefore fails even though neither captured
-sequence produces a two-consecutive-frame alarm. These are sampled camera frames,
-not the full live service inference stream.
+| Sequence comparison | Same confirmation | Earlier | Later by 1–2 frames | Later by 3–6 frames | Lost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| R70's 163 confirmed streams | 96 | 13 | 40 | 14 | 0 |
+| Previous 164-stream timing reference | 123 | 1 | 40 | 0 | 0 |
 
-The localization audit is also a limitation: with coarse boxes and a 24-pixel
-allowance, peaks fall near objects in 22/39 training examples, 0/2 validation
-examples and 4/10 test examples. Those historical images received binary rehearsal
-constraints; the validation/test boxes did not supply localization loss. This
-small audit is not independent detection accuracy and does not support claiming
-that the head reliably localizes physical debris. Further improvement must
-address that remaining background dependence.
+The five newly supervised photometric streams all meet their frame-32/33
+confirmation targets. The original pink-piece replay confirms at frame 32,
+compared with frame 39 before its promotion into fitting. That improvement is
+not independent acceptance. The 164 old timing windows were preserved without
+resetting them at each continuation.
 
-## Native runner and CI
+Individual-frame positive accuracy is lower than R70: the current replay has
+2,802 above-threshold labelled-positive rows and 1,282 below-threshold rows,
+including the 70 newly added positives for which no R70 reference is fabricated.
+The acceptance rule is consecutive-frame detection over a run, not retention of
+every early positive-frame score. The timing table must accompany any claim of
+preserved detection; this candidate is not uniformly faster than R70.
 
-An idle K2 Plus replayed 52 saved NV12 inputs twice per model through the installed
-runner, including the new captures and a two-frame real-debris control. Scores
-matched host expectations within the existing 0.01 tolerance, and the real-debris
-control retained confirmation. No service restart or motion was needed.
+Portable fixture checks retain numeric tolerances, model hashes and original
+image bytes. Their expected alarm state resets on an explicitly ineligible
+frame. An image containing a moving toolhead is not converted into an empty-bed
+training negative. Native references identify the current qualified weights;
+old measurements are not presented as current measurements.
 
-| Measurement | Released parent | Spatial candidate |
+## K2 Plus native measurements
+
+An idle K2 Plus replayed 55 saved NV12 inputs twice for each model, for 220
+inferences. The actual candidate pair matched host scores within 0.0000033,
+with no threshold disagreements. Installed R70 assets remained unchanged during
+this isolated benchmark.
+
+| Measurement | R70 | FP32 candidate |
 | --- | ---: | ---: |
-| Median inference | 508.369 ms | 518.480 ms |
-| CPU time per frame | 482.229 ms | 489.428 ms |
-| Peak runner RSS | 35,384 KiB | 32,872 KiB |
+| Median inference | 522.31 ms | 504.61 ms |
+| CPU time per frame | 489.30 ms | 479.50 ms |
+| Peak runner RSS | 33,104 KiB | 37,308 KiB |
 
-This small run measures about 2% more median inference time. The lower observed
-RSS is not a guarantee of reduced memory in every run. K2 Pro is untested.
+The candidate uses about 4.1 MiB more peak RSS in this run. The timings are a
+saved-input comparison, not a guarantee of live camera latency or homing safety.
 
-The fixture archive retains all prior image bytes and extends to 113 frames in
-25 sequences. New sequences cover the exact alert pair and the sampled complete
-rise. It records the inactive final sample, native scores, source hashes, fitting
-roles and model identities. Tests preserve numeric parity checks, exact debris
-confirmation timing and the remaining isolated highs. CI rebuilds with the pinned
-release exporter; replay its actual artifact before deployment.
+## Live checks and limits
 
-## Deployment and rollback
+The exact qualified FP32 weights were installed for owner-authorized field
+testing and verified by hash before and after homing. Print Watch restarted
+with its original configuration bytes; both feature switches stayed enabled.
+No new model backup was created; rollback uses the existing local R70 package.
 
-The input/output contract remains RGB 640×360, one sigmoid obstruction score,
-threshold 0.75 and two consecutive high frames. No runtime-service or homing
-routine change is included. Preserve the released graph, weights and manifest
-before a controlled printer test, and restore them if native/live behavior fails.
-The native qualification checkpoint and publication checkpoint contain identical
-model tensors; publication metadata identifies the native qualification source.
-Do not describe the pending live acceptance as completed.
+A relocated pink piece produced consecutive scores 0.970/0.927. A white flat
+object produced 0.932/0.882. Both interlock notifications were accepted, and the
+exact four NV12 inputs were preserved as excluded-from-training validation.
+
+A further piece was reported missed on an owner-run home. A supervised repeat
+caught it at 0.920/0.754. The latter score exceeds threshold by only 0.004, so
+this remains an intermittent case. The earlier non-alert run retained a 0.7465
+score among its last two measurements, but its full inference images were not
+captured; this does not establish its maximum score or the cause of the miss.
+The repeat's exact alarm inputs and complete camera-snapshot rise are preserved.
+Independent camera snapshots are not assumed to be the service's exact inputs.
+
+Fresh genuinely empty-bed acceptance on the current post-print plate appearance
+remains pending. Prior fixtures informed development; the replay is not proof
+against new scratches, reflections or wear. No K2 Pro claim is made. The human
+owner decides release readiness; source review and CI do not resolve the
+intermittent physical case.
+
+## Build and rollback
+
+Use the pinned CPU toolchain and `python -m training.bed_debris.export_ncnn
+--output <NEW_OUTPUT_DIRECTORY>` from the repository root. Release preparation
+uses that same exporter and packages its verified pair, manifest and license.
+Replay the downloaded CI artifact against the complete archived corpus before
+claiming that CI reproduced the qualified model. See [development](development.md).
+
+The publication checkpoint contains the exact trained tensors and portable
+provenance; its manifest identifies the original qualification checkpoint.
+The model source, checkpoint, fixture archive and exported pair are checked
+independently. Preserve the existing local R70 pair and restore it with Print
+Watch stopped if a controlled field test fails. Runtime-service and homing
+changes belong in their separate repositories.

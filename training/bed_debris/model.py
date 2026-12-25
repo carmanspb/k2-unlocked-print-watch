@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 from torchvision.models import (
     mobilenet_v3_large,
     mobilenet_v3_small,
@@ -11,11 +12,20 @@ from torchvision.models import (
 )
 
 
+def _mask_parked_head(image):
+    if image.shape[-2:] != (360, 640):
+        raise ValueError("The parked-head mask requires a 640x360 image")
+    # Fixed normalized zero removes every dependency on current pixels in the
+    # rear-head rectangle. It is independent of the current image's statistics.
+    excluded = F.pad(image[:, :, :96, 384:], (384, 0, 0, 264))
+    return image - excluded
+
+
 class GuardedBedModel(nn.Module):
     """Bound a learned empty-bed filter by the selected parent model's score."""
 
     def __init__(self, parent: nn.Module, *, plate_filter: bool = False,
-                 spatial_filter: bool = False):
+                 spatial_filter: bool = False, parked_head_mask: bool = False):
         super().__init__()
         self.features = parent.features
         self.avgpool = parent.avgpool
@@ -24,8 +34,11 @@ class GuardedBedModel(nn.Module):
         self.plate_filter = (nn.Linear(parent.classifier[-1].in_features, 1)
                              if plate_filter else None)
         self.spatial_filter = SpatialEvidenceHead() if spatial_filter else None
+        self.parked_head_mask = parked_head_mask
 
     def forward(self, image):
+        if self.parked_head_mask:
+            image = _mask_parked_head(image)
         if self.spatial_filter is None:
             features = self.features(image)
             spatial_score = None
@@ -60,16 +73,52 @@ class SpatialEvidenceHead(nn.Sequential):
         )
 
 
+class SpatialBedModel(nn.Module):
+    """One masked-image encoder and one spatial obstruction output."""
+
+    def __init__(self, parent: nn.Module):
+        super().__init__()
+        self.features = nn.Sequential(*list(parent.features.children())[:-1])
+        self.head = SpatialEvidenceHead()
+
+    def forward(self, image):
+        return self.head(self.features(_mask_parked_head(image)))
+
+
+class SpatialBedRoiModel(SpatialBedModel):
+    """Same spatial model with the fixed rear-bed boundary selected at Z30."""
+
+    def __init__(self, parent: nn.Module):
+        super().__init__(parent)
+        # Two straight segments five pixels above the reviewed rear plate edge.
+        # This is fixed camera geometry, independent of live pixels or Z input.
+        x = torch.arange(640, dtype=torch.float32)
+        boundary = torch.where(x <= 322, 100 - 47 * x / 322,
+                               53 + 52 * (x - 322) / 318)
+        keep = torch.arange(360)[:, None] >= boundary[None, :]
+        self.register_buffer("input_mask", keep.float()[None, None], persistent=False)
+
+    def forward(self, image):
+        if image.shape[-2:] != (360, 640):
+            raise ValueError("The rear-bed mask requires a 640x360 image")
+        return self.head(self.features(image * self.input_mask))
+
+
 def create_model(*, pretrained: bool, pooling: str = "average",
                  architecture: str = "mobilenet_v3_small") -> nn.Module:
     if pretrained:
         raise ValueError("Only random initialization or an explicit checkpoint is supported")
     if pooling not in {"average", "maximum"}:
         raise ValueError(f"Unsupported pooling: {pooling}")
-    spatial_filter = architecture == "mobilenet_v3_small_guarded_spatial"
+    bed_roi_mask = architecture == "mobilenet_v3_small_spatial_bed_roi"
+    standalone_spatial = architecture == "mobilenet_v3_small_spatial_masked" or bed_roi_mask
+    if standalone_spatial and pooling != "maximum":
+        raise ValueError("The spatial-only model requires maximum pooling")
+    parked_head_mask = architecture == "mobilenet_v3_small_guarded_spatial_masked"
+    spatial_filter = architecture == "mobilenet_v3_small_guarded_spatial" or parked_head_mask
     plate_filter = architecture == "mobilenet_v3_small_guarded_plate" or spatial_filter
     guarded = architecture == "mobilenet_v3_small_guarded" or plate_filter
-    if guarded:
+    if guarded or standalone_spatial:
         architecture = "mobilenet_v3_small"
     if architecture == "mobilenet_v3_small":
         model = mobilenet_v3_small(weights=None)
@@ -88,5 +137,8 @@ def create_model(*, pretrained: bool, pooling: str = "average",
         if pooling != "average":
             raise ValueError("ShuffleNetV2 supports average pooling only")
         model.fc = nn.Linear(model.fc.in_features, 1)
+    if standalone_spatial:
+        return SpatialBedRoiModel(model) if bed_roi_mask else SpatialBedModel(model)
     return (GuardedBedModel(model, plate_filter=plate_filter,
-                            spatial_filter=spatial_filter) if guarded else model)
+                            spatial_filter=spatial_filter,
+                            parked_head_mask=parked_head_mask) if guarded else model)

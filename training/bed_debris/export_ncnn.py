@@ -33,9 +33,20 @@ def verified_file(folder, record):
     return path
 
 
+def check_exported_assets(folder, artifacts):
+    """Reject an export that differs from the exact native-qualified pair."""
+    for key, suffix in (("ncnn_weights", "bin"), ("ncnn_graph", "param")):
+        record = dict(artifacts[key], path=f"model.ncnn.{suffix}")
+        verified_file(folder, record)
+
+
 def check_parity(model, folder, fixtures, width, height, contract):
     net = ncnn.Net()
     net.opt.num_threads = 1
+    net.opt.use_fp16_storage = False
+    net.opt.use_fp16_arithmetic = False
+    net.opt.use_fp16_packed = False
+    net.opt.use_vulkan_compute = False
     if net.load_param(str(folder / 'model.ncnn.param')) or net.load_model(str(folder / 'model.ncnn.bin')):
         raise ValueError('NCNN cannot load the fresh export')
     transform = image_transform(training=False, image_size=(width, height))
@@ -77,7 +88,12 @@ def check_parity(model, folder, fixtures, width, height, contract):
                     native_delta = abs(nc_score - frame['native_score'])
                     if native_delta > expected['recommended_abs_score_tolerance']:
                         raise ValueError(f'Native runner score differs for {path}: delta {native_delta}')
-                streak = streak + 1 if above else 0
+                eligible = frame.get('inspection_eligible', True)
+                if not isinstance(eligible, bool):
+                    raise ValueError(f'Inspection eligibility must be a boolean: {path}')
+                # Ineligible captures still verify scores, but interrupt the
+                # inspection stream and cannot confirm an obstruction alarm.
+                streak = streak + 1 if eligible and above else 0
                 if streak == confirmation and alarm is None:
                     alarm = frame['path']
                 max_logit_delta = max(max_logit_delta, logit_delta)
@@ -129,6 +145,7 @@ def main():
             torch.jit.trace(model, example).save(str(folder / 'model.pt'))
         subprocess.run([sys.executable, str(Path(sys.executable).with_name('pnnx')), 'model.pt',
                         f'inputshape=[1,3,{height},{width}]', 'fp16=0'], cwd=folder, check=True)
+        check_exported_assets(folder, manifest['artifacts'])
         results = check_parity(model, folder, fixtures, width, height, manifest['output'])
         args.output.mkdir(parents=True, exist_ok=False)
         assets = {}

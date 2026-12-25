@@ -2,8 +2,8 @@
   "schema": 1,
   "model_id": "k2-plus-bed-debris",
   "task": "binary_bed_obstruction",
-  "architecture": "torchvision_mobilenet_v3_small_with_parent_bounded_spatial_context_head",
-  "initialization": "random",
+  "architecture": "mobilenet_v3_small_spatial_bed_roi",
+  "initialization": "continued_from_checkpoint",
   "input": {
     "color": "RGB",
     "width": 640,
@@ -26,29 +26,31 @@
     "confirmation_frames": 2
   },
   "license": "CC-BY-NC-SA-4.0",
-  "training_labels_sha256": "c44ebe7c7c95a2f033ca584ae3a09e2089737be1d898c216fcc28e0caea1ff54",
   "dataset": "https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris",
   "ci_fixtures": {
     "path": "ci-fixtures.zip",
-    "sha256": "eee0565c4da2e82521733064f4bc4d992de90f4e378727da673eacf382125c6c",
-    "bytes": 17990536,
-    "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c"
+    "sha256": "6e170d5f0fa242d7c1a054be32c6761b716c6fc305f656e14952082315aa0447",
+    "bytes": 20524523,
+    "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c",
+    "frames": 127,
+    "sequences": 32,
+    "historical_images_retained": 113
   },
   "artifacts": {
     "checkpoint": {
       "path": "k2-plus-bed-debris.pt",
-      "sha256": "886e747a367b8fd9c2cc12c29141a9933178156b1d7b208772a6267636e21a05",
-      "bytes": 6443493
+      "sha256": "8388acd93434ae3ff1d16acd53b5d8044c14621bf6f6b6ad93c52e57980ce1fe",
+      "bytes": 3823599
     },
     "ncnn_weights": {
       "path": "k2-plus-bed-debris.ncnn.bin",
-      "sha256": "70f60be07c0b8fc776d4f53d1ccc4a65a3d3b6021aa714336a058338e71d9bfd",
-      "bytes": 6281432
+      "sha256": "081200edd5a05e108f28cbfd268ab15037b998668d86010551d15d66adbc1b18",
+      "bytes": 4603832
     },
     "ncnn_graph": {
       "path": "k2-plus-bed-debris.ncnn.param",
-      "sha256": "62ff1008a943d339460d44292869a6fe94a5eb25ed9a3b0ac5a97b46e96c8e83",
-      "bytes": 11365
+      "sha256": "5ab9a71ac55b5aa215a608e84211f5d32c650ee1db24a64cb5f700f218f461b1",
+      "bytes": 10500
     }
   },
   "pooling": "maximum",
@@ -56,6 +58,76 @@
     "input_blob": "in0",
     "output_blob": "out0"
   },
-  "parent_checkpoint_sha256": "6d14e8bcc59b1f6efee6dac603d2bf45a5a5659bce2034f2114b3c2cddb9798e",
-  "native_reference_checkpoint_sha256": "9282af2301b4faea88f2a2a3e7565e442e7038dd3aca36bf8b7f6baeb85b2f13"
+  "parent_checkpoint_sha256": "fe015eade002e574481f5b79b8c0a3e7ed8723a9d95c5ba82f36e28dc5658138",
+  "native_reference_checkpoint_sha256": "43671e405cb8c15a195ce9ed0396c4d3391dd94bf2a9e0736dbb6c9aeea5d6cd",
+  "precision": "FP32",
+  "input_mask": {
+    "polygon": [
+      [
+        0,
+        0
+      ],
+      [
+        640,
+        0
+      ],
+      [
+        640,
+        105
+      ],
+      [
+        322,
+        53
+      ],
+      [
+        0,
+        100
+      ]
+    ],
+    "fill": "normalized_zero",
+    "tensor_sha256": "4a0123f84df1b6a1b3c42417a90e3cc0b25ce973e07f4a18164e26ddc22033e6",
+    "ignored_pixels": 50071,
+    "retained_pixels": 180329
+  },
+  "training_provenance": {
+    "input_manifest_sha256": "3f90ccd84887bca353534606d9a2d31f43551340d7496760872d4ffdf2a1cafc",
+    "sequence_plan_sha256": "cdc4edfea701eb18d02903249fe385b172af5227e3aa34b1e18281dc415e72ad",
+    "positive_promotion_sha256": "c5d0cbf9ee097835434aa44270e6ab034c61429de79b35542ab81ac9fcafc013",
+    "clear_promotion_sha256": "8ef7110669e26746e19d75dc6caad5c8ed1dd034cfcbe6ac278d2120c564dcaa",
+    "model_source_sha256": "3fa4ab482b17c724aea986d6ff921e68ba6e7f6099c6866c96ade6f0add89601",
+    "rows": 6677,
+    "labelled_rows": 6548,
+    "unlabelled_rows_without_fitting_labels": 129,
+    "new_positive_rows": 70,
+    "new_positive_physical_objects": 1,
+    "photometric_variants": [
+      "original",
+      "dim_warm",
+      "bright_cool",
+      "low_sat_dim",
+      "sensor_noise"
+    ],
+    "historical_splits_reused_for_fitting": true,
+    "qualification_checkpoint_sha256": "43671e405cb8c15a195ce9ed0396c4d3391dd94bf2a9e0736dbb6c9aeea5d6cd",
+    "publication_tensors_bitwise_equal": true
+  },
+  "qualification": {
+    "report": "../../docs/bed-debris-spatial-candidate.md",
+    "corpus_rows": 6677,
+    "known_clear_rows": 2464,
+    "known_clear_high_rows": 0,
+    "current_positive_plan_streams": 169,
+    "lost_r70_confirmed_streams": 0,
+    "r70_confirmed_streams": 163,
+    "r70_streams_confirming_3_to_6_frames_later": 14,
+    "previous_candidate_deadline_violations": 0,
+    "native_saved_input_frames": 55,
+    "native_inferences": 220,
+    "native_candidate_median_ms": 504.61,
+    "native_candidate_peak_rss_kib": 37308,
+    "intermittent_case_confirmation_score": 0.7540165111841457,
+    "empty_bed_acceptance_pending": true,
+    "release_qualified": false,
+    "accepted_live_obstruction_notifications": 3
+  }
 }
