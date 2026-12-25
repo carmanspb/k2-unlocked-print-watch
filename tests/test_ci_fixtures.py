@@ -25,14 +25,14 @@ class CiFixtureTests(unittest.TestCase):
             manifest = json.loads(archive.read("manifest.json"))
             expected = json.loads(archive.read("expected-results.json"))
             self.check_model_identity(model, manifest, expected)
-            self.assertEqual(len(manifest["sequences"]), 23)
+            self.assertEqual(len(manifest["sequences"]), 25)
             self.assertEqual(len(manifest["sequences"]), len(expected["sequences"]))
             self.assertEqual({s["physical_plate_id"] for s in manifest["sequences"]
                               if s["physical_plate_id"] is not None},
                              {f"plate-{n:02d}" for n in range(1, 6)})
             counts = [self.check_sequence(archive, s, r, manifest["image_size"], expected)
                       for s, r in zip(manifest["sequences"], expected["sequences"])]
-            self.assertEqual(sum(c[0] for c in counts), 81)
+            self.assertEqual(sum(c[0] for c in counts), 113)
             self.assertEqual(sum(c[1] for c in counts), 5)
 
     def check_model_identity(self, model, manifest, expected):
@@ -89,7 +89,7 @@ class CiFixtureTests(unittest.TestCase):
         self.assertEqual(len(monitored["frames"]), 1)
         self.assertFalse(monitored["frames"][0]["above_threshold"])
         worn = sequences["clear-worn-cryogrip-held-out"]
-        self.assertEqual([r["above_threshold"] for r in worn["frames"]], [False, True])
+        self.assertEqual([r["above_threshold"] for r in worn["frames"]], [False, False])
         self.assertTrue(all(Path(r["path"]).suffix == ".png" and "native_score" in r
                             for r in worn["frames"]))
         self.assertIsNone(worn["alarm_on_frame"])
@@ -108,10 +108,28 @@ class CiFixtureTests(unittest.TestCase):
         fresh = sequences["clear-creality-fresh-rise"]
         self.assertEqual(len(fresh["frames"]), 25)
         self.assertIsNone(fresh["alarm_on_frame"])
-        self.assertEqual([f["frame"] for f in fresh["frames"] if f["above_threshold"]],
-                         ["frame-0010.png", "frame-0015.png"])
+        self.assertTrue(all(not f["above_threshold"] for f in fresh["frames"]))
         control = sequences["debris-worn-control"]
         self.assertEqual(control["alarm_on_frame"], control["frames"][1]["path"])
+
+    def test_post_print_alert_and_sampled_rise_have_no_confirmed_alarm(self):
+        with zipfile.ZipFile(MODEL_DIR / "ci-fixtures.zip") as archive:
+            expected = json.loads(archive.read("expected-results.json"))
+            manifest = json.loads(archive.read("manifest.json"))
+        sequences = {s["id"]: s for s in expected["sequences"]}
+        alert = sequences["clear-cryogrip-post-print-alert"]
+        self.assertEqual(len(alert["frames"]), 2)
+        self.assertTrue(all(not f["above_threshold"] for f in alert["frames"]))
+        self.assertIsNone(alert["alarm_on_frame"])
+        rise = sequences["clear-cryogrip-post-print-rise"]
+        self.assertEqual(len(rise["frames"]), 30)
+        self.assertIsNone(rise["alarm_on_frame"])
+        self.assertEqual([f["frame"] for f in rise["frames"] if f["above_threshold"]],
+                         ["frame-0007.png", "frame-0030.png"])
+        self.assertTrue(all("native_score" in f for f in alert["frames"] + rise["frames"]))
+        metadata = next(s for s in manifest["sequences"] if s["id"] == rise["id"])
+        active = [f["inspection_active_after_capture"] for f in metadata["frames"]]
+        self.assertEqual(active, [True] * 29 + [False])
 
 
 if __name__ == "__main__":

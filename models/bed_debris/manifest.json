@@ -2,7 +2,7 @@
   "schema": 1,
   "model_id": "k2-plus-bed-debris",
   "task": "binary_bed_obstruction",
-  "architecture": "torchvision_mobilenet_v3_small_with_cascaded_parent_bounded_empty_filters",
+  "architecture": "torchvision_mobilenet_v3_small_with_parent_bounded_spatial_context_head",
   "initialization": "random",
   "input": {
     "color": "RGB",
@@ -26,29 +26,29 @@
     "confirmation_frames": 2
   },
   "license": "CC-BY-NC-SA-4.0",
-  "training_labels_sha256": "dcacb12bfe0677e75063f9a2ddbbe3294517586cac24731f978208d2b82eacb1",
+  "training_labels_sha256": "c44ebe7c7c95a2f033ca584ae3a09e2089737be1d898c216fcc28e0caea1ff54",
   "dataset": "https://huggingface.co/datasets/carman-spb/k2-plus-bed-debris",
   "ci_fixtures": {
     "path": "ci-fixtures.zip",
-    "sha256": "37ae0a52220cc0096e030106bf37af4e05d64ac7459985e4618c252223e4a42e",
-    "bytes": 12332139,
+    "sha256": "eee0565c4da2e82521733064f4bc4d992de90f4e378727da673eacf382125c6c",
+    "bytes": 17990536,
     "source_dataset_revision": "83516ebb02819789eb0ac94461a204d315d4b59c"
   },
   "artifacts": {
     "checkpoint": {
       "path": "k2-plus-bed-debris.pt",
-      "sha256": "6d14e8bcc59b1f6efee6dac603d2bf45a5a5659bce2034f2114b3c2cddb9798e",
-      "bytes": 6209721
+      "sha256": "886e747a367b8fd9c2cc12c29141a9933178156b1d7b208772a6267636e21a05",
+      "bytes": 6443493
     },
     "ncnn_weights": {
       "path": "k2-plus-bed-debris.ncnn.bin",
-      "sha256": "676ffde9dee6524e5341c1960f470488744cbddd51b83f3a06e87afd8710e24d",
-      "bytes": 6059724
+      "sha256": "70f60be07c0b8fc776d4f53d1ccc4a65a3d3b6021aa714336a058338e71d9bfd",
+      "bytes": 6281432
     },
     "ncnn_graph": {
       "path": "k2-plus-bed-debris.ncnn.param",
-      "sha256": "ac1dff39e72acac8c93d719d9aaa013d37e9d6dd385a87f0fa672b1eb5dd6280",
-      "bytes": 10851
+      "sha256": "62ff1008a943d339460d44292869a6fe94a5eb25ed9a3b0ac5a97b46e96c8e83",
+      "bytes": 11365
     }
   },
   "pooling": "maximum",
@@ -56,6 +56,6 @@
     "input_blob": "in0",
     "output_blob": "out0"
   },
-  "parent_checkpoint_sha256": "be8d01f619861ff9f152f27f097d0c16320cc7629acccd5760fb2fc5d28bd37f",
-  "native_reference_checkpoint_sha256": "9da7b27c1a265293261e7e0ad3ffec63d97d097bf160c6763f961c65ecc3c696"
+  "parent_checkpoint_sha256": "6d14e8bcc59b1f6efee6dac603d2bf45a5a5659bce2034f2114b3c2cddb9798e",
+  "native_reference_checkpoint_sha256": "9282af2301b4faea88f2a2a3e7565e442e7038dd3aca36bf8b7f6baeb85b2f13"
 }
