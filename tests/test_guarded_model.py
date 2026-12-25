@@ -23,8 +23,9 @@ def small_parent():
 
 @unittest.skipIf(torch is None, "Model test requires the export toolchain")
 class GuardedModelTests(unittest.TestCase):
-    def test_training_cli_accepts_both_guarded_checkpoint_architectures(self):
-        for architecture in ("mobilenet_v3_small_guarded", "mobilenet_v3_small_guarded_plate"):
+    def test_training_cli_accepts_guarded_checkpoint_architectures(self):
+        for architecture in ("mobilenet_v3_small_guarded", "mobilenet_v3_small_guarded_plate",
+                             "mobilenet_v3_small_guarded_spatial"):
             with self.subTest(architecture=architecture), patch("sys.argv", [
                 "train", "--labels", "labels.jsonl", "--image-root", "images",
                 "--output", "output", "--architecture", architecture,

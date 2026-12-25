@@ -14,6 +14,12 @@ This candidate keeps the parent's image features, classifier and two linear empt
 
 Training this candidate uses reviewed coarse object boxes and labelled historical retention constraints. The generic binary-image trainer does not reproduce that supervision. Preserve the archived parent, source annotations, feature-cache checks, fitting protocol and native qualification checkpoint when continuing it.
 
+For ordinary full-model continuation, the generic trainer accepts
+`--architecture mobilenet_v3_small_guarded_spatial --pooling maximum`
+with `--init-checkpoint models/bed_debris/k2-plus-bed-debris.pt` and the
+reviewed dataset/output arguments. This optimizes all parameters and does not
+reproduce the frozen-parent spatial fitting protocol.
+
 ## CI parity fixtures
 
 [`ci-fixtures.zip`](ci-fixtures.zip) contains 113 ordered 640 × 360 frames in 25 sequences. It retains all prior fixture images and all five real-debris confirmation frames, and adds the exact post-print false-alarm pair plus a separately sampled 30-frame rise. Images, sources, CC BY-SA 4.0 attribution, hashes and fitting/evaluation roles are recorded inside the archive. CI checks model identity, fresh PyTorch/NCNN scores against stored references, native-runner references, threshold flags and confirmation timing. Numeric tolerances are unchanged.
