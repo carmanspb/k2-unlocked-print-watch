@@ -98,7 +98,7 @@ checkout, run:
 ```sh
 python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.15.0+cpu' 'torchvision==0.29.2+cpu'
 python -m pip install 'pnnx==20261020' 'ncnn==1.0.20261020' 'Pillow==13.0.0' 'numpy==2.5.4'
-for suite in test_ci_fixtures.py test_guarded_model.py test_export_references.py; do
+for suite in test_ci_fixtures.py test_guarded_model.py test_spatial_model.py test_export_references.py; do
   python -m unittest discover -s tests -p "$suite"
 done
 python -m training.bed_debris.export_ncnn --output dist/bed-debris
@@ -113,5 +113,5 @@ this same exporter and packages the four files in `dist/bed-debris`.
 
 After a model change, also replay the complete archived regression corpus against
 the actual CI artifact. This larger private replay is separate from the portable
-81-frame CI fixture. Compare both individual errors and first confirmed alarms;
+CI fixture archive. Compare both individual errors and first confirmed alarms;
 retaining a binary decision alone does not establish unchanged alarm timing.

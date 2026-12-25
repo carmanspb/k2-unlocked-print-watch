@@ -1,39 +1,74 @@
-# K2 Plus bed debris model
+# K2 Plus bed-debris model
 
-This folder contains the selected K2 Plus bed obstruction model. The [checkpoint](k2-plus-bed-debris.pt) is for training and evaluation. The [NCNN weights](k2-plus-bed-debris.ncnn.bin) and [graph](k2-plus-bed-debris.ncnn.param) are the printer runtime export. CI assigns a release version; the filenames remain stable.
+The selected model is an **FP32** MobileNetV3 Small spatial classifier with a
+fixed rear-bed mask. It returns one obstruction logit. Quantization is not used.
+The [checkpoint](k2-plus-bed-debris.pt), [NCNN weights](k2-plus-bed-debris.ncnn.bin)
+and [graph](k2-plus-bed-debris.ncnn.param) are identified by
+[manifest.json](manifest.json). Verify their hashes before packaging.
 
-## Verify the files
+## Input and alarm contract
 
-Check each file against [manifest.json](manifest.json) before packaging it. The manifest records SHA-256 hashes, file sizes, input preprocessing, output semantics, and the hash of the labels used for this checkpoint. The manifest identifies the verified NCNN export.
+Convert each chamber frame to RGB at **640 × 360**, scale channels to `[0, 1]`,
+and apply the manifest's ImageNet normalization. The model masks normalized
+pixels above the two line segments joining `(0, 100)`, `(322, 53)` and
+`(640, 105)`. The polygon is fixed camera geometry selected from a reviewed
+plate view near Z30; live Z, plate identity and object categories are not inputs.
+Masked pixels are filled with normalized zero, independently of image content.
 
-## Use the model
+The encoder ends before the last MobileNet pointwise convolution. A spatial
+head maps its 96-channel features through a 3×3 convolution, HardSwish and a
+one-channel convolution, then takes the spatial maximum. Unlike the previous
+context-filter model, its output is not bounded by the old classifier. The
+checkpoint architecture is `mobilenet_v3_small_spatial_bed_roi`.
 
-The checkpoint is a Torchvision MobileNetV3 Small binary classifier with maximum pooling. Convert each chamber frame to RGB, resize it to **640 × 360**, scale channels to `[0, 1]`, and normalize them with the means and standard deviations in the manifest. The network returns one logit. Apply sigmoid to obtain an obstruction score. The model receives no printer height, plate ID, or object category.
+Apply sigmoid to the output. The alarm rule remains **two consecutive eligible
+inspection scores at or above 0.75**. The separate printer service owns camera
+capture, inspection start/end and the obstruction interlock. Toolhead motion is
+an invalid inspection input; masking does not replace that runtime contract.
 
-This candidate preserves the saved full-sweep parent's image features, classifier, and first empty-bed filter. A second linear filter uses the same 1,024 classifier features. The output is the minimum of all three logits, so it cannot increase the saved parent's score. The checkpoint architecture is `mobilenet_v3_small_guarded_plate`; the model loader supports both this architecture and the earlier `mobilenet_v3_small_guarded`. The runtime receives one obstruction score with the same threshold and confirmation rule.
+## Training and regression scope
 
-For a new continuation through `training.bed_debris.train`, pass
-`--init-checkpoint models/bed_debris/k2-plus-bed-debris.pt`
-`--architecture mobilenet_v3_small_guarded_plate --pooling maximum`
-and the reviewed dataset/output arguments. The generic trainer optimizes all
-parameters; reproducing this candidate's filter-only fit requires its recorded
-frozen-parent training protocol.
+The selected continuation used CUDA on an RTX 5090, reviewed object regions,
+sequence-pair supervision and controlled brightness, hue, saturation and noise
+variants. Fourteen post-print empty views and fourteen visible views of a small
+pink piece were explicitly promoted into fitting. Five photometric versions of
+the latter produce 70 rows, not 70 independent objects. Historical labels and
+old validation/test splits were reused for rehearsal; this corpus is not an
+independent accuracy test. Unlabelled records receive no fitting labels.
 
-## CI parity fixtures
+The 6,677-row actual NCNN replay preserves all 163 R70-confirmed streams and
+meets the 169 current timing targets, including five new photometric streams.
+All 2,464 labelled clear frames stay below threshold. This is sequence-level
+retention: individual debris-frame decisions are not all preserved. Relative
+to R70, 14 streams confirm 3–6 frames later; relative to the previous candidate's
+fixed timing windows, none exceeds the allowed two-frame delay. The original
+pink-piece replay improves from confirmation at frame 39 to frame 32.
 
-[`ci-fixtures.zip`](ci-fixtures.zip) contains 81 ordered 640 × 360 frames in 23 sequences covering five registered physical plates, a frame manifest, PyTorch and NCNN reference results, and expected two-frame alarm events. The archive is self-contained for CI; its README specifies the input transform, tolerances, and how to reset alarm state between sequences. The archive hash and source dataset revision are recorded in [the model manifest](manifest.json). The archive includes one clear CryoGrip training frame and a held-out two-frame worn CryoGrip alert stored as lossless RGB fixtures. CI compares those scores with the native runner scores from the source NV12 frames and verifies that the pair does not alarm. Additional sequences cover all five corrected Creality frames, every saved false-alarm pair, the full fresh rise with its isolated high scores, and a worn-plate debris positive control. CI checks fixture/checkpoint identity and measured score references as well as threshold flags and first-alarm timing. Image sources and CC BY-SA 4.0 attribution are recorded in the archive.
+See the [qualification record](../../docs/bed-debris-spatial-candidate.md) for
+comparisons, fitting exposure, native measurements and remaining acceptance.
+The generic trainer can continue this checkpoint using
+`--architecture mobilenet_v3_small_spatial_bed_roi --pooling maximum` and
+`--init-checkpoint models/bed_debris/k2-plus-bed-debris.pt`. It does not reproduce
+the archived sequence-pair and region-supervision recipe by itself.
 
-The tested alarm rule is two consecutive frame scores at or above **0.75** while the bed rises with the chamber light on. The printer service owns camera capture, motion, and pause behavior. The model does not establish that a stop will occur before a collision. K2 Pro performance has not been tested.
+## CI and deployment
 
-## Training and limits
+[ci-fixtures.zip](ci-fixtures.zip) contains 127 images in 32 sequences. It retains
+all 113 original fixture images and adds reviewed regression cases. Its manifest records image hashes, fitting roles,
+inspection eligibility and model identity. Expected results record current
+PyTorch/NCNN scores and genuine native references. Ineligible frames are still
+scored but reset the consecutive-frame alarm state. CI uses the same pinned
+FP32 exporter as release preparation and checks the actual packaged files.
 
-This candidate continues the saved full-sweep candidate `be8d01f61986`, which descends from the worn-CryoGrip model from PR #11. Only the second filter's 1,025 parameters are trained. Training uses 461 clear Creality-plate images and 3,469 previously correct debris training images. Two complete clear capture runs (59 frames formerly validation/test) are explicitly reassigned to training in the derived labels; original archive labels remain unchanged. A fresh 25-frame physical rise is reserved for evaluation and receives no gradient updates. Historical images also serve as reused regression/selection evidence, not untouched acceptance tests. Preserve the parent checkpoint, derived labels, split migration, commands, tool versions, and selected checkpoint.
+Native saved-image benchmarking passed on K2 Plus. Live homing detected a
+relocated pink piece and a white flat object. A further owner-reported missed
+piece was caught on a repeat, with the second score only 0.754 at a 0.75
+threshold; that case remains intermittent. Fresh empty-bed acceptance on the
+current post-print appearance is still pending. These results do not establish
+zero future false alarms or reliable detection of every small object.
 
-Replay of 6,512 images fixes all five clear-frame errors in the curated 6,100-image corpus without adding labeled errors or delaying the previously detected debris alarms. The existing 247 below-threshold debris frames remain. The fresh rise has no confirmed alarm, but two isolated high scores remain. Four additional clear-labeled dark reflective PEY images outside the curated corpus remain high, including consecutive frames; this pre-existing broader-corpus false-alarm risk is unchanged. The model therefore does not meet a global zero-false-alarm target.
-
-Reflective plates and objects with little contrast remain difficult. One reviewed dark object on plate 01 did not produce a confirmed alarm in its 20-frame sweep at 0.75. The model has not met the project's full detection and false-alarm target across representative unseen captures. Evaluate a replacement on untouched complete sweeps before changing the printer service.
-
-See the [qualification record](../../docs/bed-debris-empty-bed-candidate.md) for training scope, build regression coverage, remaining errors, and printer resource measurements.
+Keep the existing local model package for rollback. This model changes neither
+service configuration nor homing behavior. K2 Pro is untested.
 
 ## License
 

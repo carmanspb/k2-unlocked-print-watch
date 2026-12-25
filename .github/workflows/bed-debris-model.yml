@@ -9,6 +9,7 @@ on:
       - 'training/bed_debris/export_ncnn.py'
       - 'tests/test_ci_fixtures.py'
       - 'tests/test_guarded_model.py'
+      - 'tests/test_spatial_model.py'
       - 'tests/test_export_references.py'
       - '.github/workflows/bed-debris-model.yml'
       - '.github/actions/bed-debris-export/**'
