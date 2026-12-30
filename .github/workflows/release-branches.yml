@@ -1,0 +1,19 @@
+name: Release branch checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  branches:
+    name: Release branches / Check promotion source
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify the pull request source
+        uses: carmanspb/k2-unlocked-package-feed/.github/actions/release-branch-policy@main
