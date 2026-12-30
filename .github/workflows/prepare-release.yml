@@ -1,5 +1,5 @@
 name: 01 Prepare release assets
-run-name: Prepare Print Watch ${{ inputs.model }} ${{ github.ref_name == 'main' && 'stable' || inputs.channel }} ${{ inputs.request_id }}
+run-name: Prepare Print Watch ${{ inputs.model }} ${{ inputs.channel }} ${{ inputs.request_id }}
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
         options: [bed-debris, failed-print]
         default: bed-debris
       channel:
-        description: Alpha or beta on develop; main always prepares stable
+        description: Dispatch from main; alpha and beta build develop, stable builds main
         type: choice
         options: [alpha, beta, stable]
         default: alpha
@@ -41,7 +41,7 @@ jobs:
     name: Prepare verified component candidate
     uses: carmanspb/k2-unlocked-package-feed/.github/workflows/prepare-component-candidate.yml@main
     with:
-      channel: ${{ github.ref_name == 'main' && 'stable' || inputs.channel }}
+      channel: ${{ inputs.channel }}
       force-rebuild: ${{ inputs.force-rebuild }}
       initial-version: ${{ inputs.initial-version || vars.K2_INITIAL_VERSION }}
       request_id: ${{ inputs.request_id }}
